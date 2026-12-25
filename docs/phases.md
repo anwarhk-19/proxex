@@ -10,7 +10,7 @@
 | 6 | Shop dashboard and real-time notifications | Done |
 | 7 | Privacy and automatic deletion engine | Done |
 | 8 | Master Admin dashboard | Done |
-| 9 | Payments and reports | Next |
+| 9 | Payments and reports | In progress: counter payments done |
 | 10 | Security testing and deployment | |
 
 ## Phase 1
@@ -199,3 +199,22 @@ Decisions:
 - **`/ads.txt`** is made from the settings.
 
 Left for Phase 9: recorded payments, refunds, ad income and reports.
+
+## Phase 9
+
+Built one part at a time.
+
+### Counter payments (done)
+
+- Staff record that an order was paid in cash or by UPI, and refunds in full or in part
+- Orders show whether they are paid, to staff and to the customer, live
+- Needs the permission "Record payments and refunds", which owners always have. Every entry is in the audit log.
+
+Decisions:
+
+- **An order is paid in full or not at all,** and always for its own total. Staff can't type an amount.
+- **The platform does not check UPI payments.** Staff confirm that they saw the money in their own app.
+- **A refund is a record.** Staff give the money back themselves.
+- **Mistakes are corrected with a refund,** never by editing or deleting. After a full refund the order can be paid again.
+- **Refund reasons are a fixed list,** so no customer details end up in a permanent record.
+- **Payment and printing are separate.** An unpaid order can be printed, and a paid one can be cancelled, with a reminder to refund it.

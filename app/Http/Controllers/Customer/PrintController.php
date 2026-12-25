@@ -39,7 +39,7 @@ class PrintController
         $settings = PrintSetting::query()->firstOrFail();
         $policy = PrivacySetting::current();
         $orders = PrintOrder::query()->where('print_session_id', $printSession->id)
-            ->with(['items' => fn ($query) => $query->orderBy('position'), 'items.file'])
+            ->with(['items' => fn ($query) => $query->orderBy('position'), 'items.file', 'payments'])
             ->latest('id')->get();
         $draft = $orders->firstWhere('status', PrintOrderStatus::Uploaded);
 

@@ -4,7 +4,7 @@ import BaseButton from '@/Components/BaseButton.vue';
 import FileCard from '@/Components/FileCard.vue';
 import NoticeBanner from '@/Components/NoticeBanner.vue';
 import PreviewDialog from '@/Components/PreviewDialog.vue';
-import { clock, describe, money, plural } from '@/format';
+import { clock, describe, money, paymentState, plural } from '@/format';
 import { refresh, send } from '@/http';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
 import { useLive } from '@/live';
@@ -123,6 +123,8 @@ const hasFiles = computed(() => [props.draft, ...props.orders].some((order) => o
                 <p class="font-semibold tabular-nums">{{ money(order.total, currency) }}</p>
             </div>
             <p class="mt-1" role="status">{{ statusText(order) }}</p>
+            <p v-if="order.payment === 'unpaid' && order.isPayable" class="mt-1 text-ink-soft">Not paid yet. You pay at the counter.</p>
+            <p v-else-if="!['unpaid', 'free'].includes(order.payment)" class="mt-1 text-ink-soft">{{ paymentState[order.payment] }}.</p>
             <p v-if="order.deadline && ['pending', 'accepted'].includes(order.status)" class="mt-1 text-sm text-ink-soft">
                 Show this number at the counter. If it isn’t printed by {{ clock(order.deadline) }}, the files are deleted.
             </p>

@@ -30,6 +30,11 @@ class PrintOrderPolicy
         return $this->membership($user, $order)?->allows(EmployeePermission::UpdateOrderStatus) ?? false;
     }
 
+    public function recordPayments(User $user, PrintOrder $order): bool
+    {
+        return $this->membership($user, $order)?->allows(EmployeePermission::RecordPayments) ?? false;
+    }
+
     private function membership(User $user, PrintOrder $order): ?ShopMembership
     {
         // Until the customer sends it, an order is nobody else's business.

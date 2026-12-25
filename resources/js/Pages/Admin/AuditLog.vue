@@ -58,7 +58,7 @@ function write(value: unknown): string {
 const summary = (details: Details | null) =>
     Object.entries(details ?? {})
         .sort(([a], [b]) => Number(a === 'to') - Number(b === 'to'))
-        .map(([key, value]) => `${capital(words(key))}: ${write(value)}`)
+        .map(([key, value]) => (key === 'amount_minor' ? `Amount: ${(Number(value) / 100).toFixed(2)}` : `${capital(words(key))}: ${write(value)}`))
         .join('. ');
 </script>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import OrderStatus from '@/Components/OrderStatus.vue';
+import PaymentState from '@/Components/PaymentState.vue';
 import { clock, money, plural } from '@/format';
 import type { SharedProps, ShopOrder } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
@@ -28,7 +29,11 @@ const about = computed(() => {
             <span class="w-24"><OrderStatus :status="order.status" /></span>
             <span class="min-w-48 flex-1 text-ink-soft">{{ about }}</span>
             <span class="text-ink-soft">{{ sent }}</span>
-            <span class="w-24 text-right font-semibold tabular-nums">{{ money(order.total, currency) }}</span>
+            <span class="w-28 text-right">
+                <span class="block font-semibold tabular-nums">{{ money(order.total, currency) }}</span>
+                <!-- An order that ended without a payment owes nothing. -->
+                <PaymentState v-if="order.isPayable || order.payment !== 'unpaid'" :state="order.payment" />
+            </span>
         </Link>
     </li>
 </template>

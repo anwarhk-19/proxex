@@ -8,6 +8,9 @@ use App\Actions\RecordPrintResult;
 use App\Actions\StartPrinting;
 use App\Documents\DocumentResponse;
 use App\Enums\PrintFailure;
+use App\Enums\RefundReason;
+use App\Models\Payment;
+use App\Models\PaymentRefund;
 use App\Models\Printer;
 use App\Models\PrintFile;
 use App\Models\PrintJob;
@@ -47,7 +50,7 @@ class OrderController
         $all = new ShopOrders(ShopMembership::active($user, $shop) ?? abort(403));
         // A search looks through every list, because staff may not know how an order ended.
         $orders = ($search === '' ? $all->in($list) : $all->query()->where('reference', 'like', "%{$search}%"))
-            ->with(['branch', 'items.file'])
+            ->with(['branch', 'items.file', 'payments'])
             ->orderBy('submitted_at', $search !== '' || $list->isHistory() ? 'desc' : 'asc')
             ->paginate(25)->withQueryString();
 
@@ -65,13 +68,31 @@ class OrderController
     public function show(Request $request, Shop $shop, PrintOrder $order): Response
     {
         Gate::authorize('view', $order);
-        $order->load(['branch', 'items' => fn ($query) => $query->orderBy('position'), 'items.file']);
+        $withPerson = ['recordedBy' => fn ($query) => $query->withTrashed()];
+        $order->load(['payments' => fn ($query) => $query->whereNotNull('paid_at')->orderBy('id')->with([...$withPerson, 'refunds' => fn ($query) => $query->orderBy('id')->with($withPerson)]), 'branch', 'items' => fn ($query) => $query->orderBy('position'), 'items.file']);
         $job = PrintJob::query()->where('print_order_id', $order->id)->with(['operator', 'printer' => fn ($query) => $query->withTrashed()])->latest('id')->first();
 
         return Inertia::render('Shop/Order', [
             'currency' => $shop->currency,
             'order' => OrderData::forShop($order),
             'canDecide' => $request->user()?->can('updateStatus', $order) ?? false,
+            'canRecordPayments' => $request->user()?->can('recordPayments', $order) ?? false,
+            'payments' => $order->payments->map(fn (Payment $payment) => [
+                'id' => $payment->public_id,
+                'method' => $payment->method->value,
+                'amount' => $payment->amount_minor,
+                'refunded' => $payment->refunded_minor,
+                'paidAt' => $payment->paid_at?->toIso8601String(),
+                'by' => $payment->recordedBy?->name,
+                'refunds' => $payment->refunds->map(fn (PaymentRefund $refund) => [
+                    'id' => $refund->public_id,
+                    'amount' => $refund->amount_minor,
+                    'reason' => RefundReason::tryFrom((string) $refund->reason)?->label(),
+                    'at' => $refund->completed_at?->toIso8601String(),
+                    'by' => $refund->recordedBy?->name,
+                ]),
+            ]),
+            'refundReasons' => array_map(fn (RefundReason $reason) => ['value' => $reason->value, 'label' => $reason->label()], RefundReason::cases()),
             // The exact pages to print for each item, so the browser never has to interpret them.
             'pages' => $order->items->mapWithKeys(fn ($item) => [
                 $item->public_id => PageSelection::parse($item->page_selection, $item->page_count)->pages,

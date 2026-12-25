@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import BaseButton from '@/Components/BaseButton.vue';
+import OrderPayments from '@/Components/OrderPayments.vue';
 import OrderStatus from '@/Components/OrderStatus.vue';
+import PaymentState from '@/Components/PaymentState.vue';
 import PreviewDialog from '@/Components/PreviewDialog.vue';
 import { clock, copies, labels, money, plural } from '@/format';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { PAGES_PER_PART, printItem } from '@/printing';
-import type { OrderItem, SharedProps, ShopOrder } from '@/types';
+import type { OrderItem, OrderPayment, SharedProps, ShopOrder } from '@/types';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, CircleCheck, Eye, FileText, Image, Printer } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
@@ -13,6 +15,9 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 const props = defineProps<{
     order: ShopOrder;
     canDecide: boolean;
+    canRecordPayments: boolean;
+    payments: OrderPayment[];
+    refundReasons: { value: string; label: string }[];
     pages: Record<string, number[]>;
     job: { operator: string | null; printer: string | null; startedAt: string; failure: string | null } | null;
     printers: { id: string; name: string; location: string | null; color: boolean; duplex: boolean; papers: string[] }[];
@@ -93,7 +98,8 @@ const sending = ref(false);
 const failing = ref(false);
 const failure = ref('');
 const cancel = () => {
-    if (window.confirm(`Cancel ${props.order.reference}? The customer is told, and you can’t open the files any more.`)) post('cancel');
+    const paid = ['paid', 'partially_refunded'].includes(props.order.payment) ? ' It is paid, so remember to refund it.' : '';
+    if (window.confirm(`Cancel ${props.order.reference}? The customer is told, and you can’t open the files any more.${paid}`)) post('cancel');
 };
 const post = (path: string, data: Record<string, string | boolean> = {}) =>
     router.post(`${url}/${path}`, data, {
@@ -121,7 +127,7 @@ const settings = (item: OrderItem) => [
 </script>
 
 <template>
-    <AppLayout :live="['order', 'pages', 'job', 'printers']" :every-seconds="5" :title="order.reference" :text="`Sent ${clock(order.submittedAt)}, session ${order.sessionReference}${order.branch ? `, ${order.branch}` : ''}`">
+    <AppLayout :live="['order', 'payments', 'pages', 'job', 'printers']" :every-seconds="5" :title="order.reference" :text="`Sent ${clock(order.submittedAt)}, session ${order.sessionReference}${order.branch ? `, ${order.branch}` : ''}`">
         <template #action>
             <Link :href="base" class="inline-flex h-11 items-center gap-2 font-medium text-brand">
                 <ArrowLeft class="size-5" aria-hidden="true" /> All orders
@@ -134,6 +140,7 @@ const settings = (item: OrderItem) => [
                     <div class="flex items-center gap-3">
                         <OrderStatus :status="order.status" />
                         <span class="text-lg font-semibold tabular-nums">{{ money(order.total, currency) }}</span>
+                        <PaymentState v-if="order.isPayable || order.payment !== 'unpaid'" :state="order.payment" />
                     </div>
                     <p class="mt-2 text-ink-soft" role="status">
                         <template v-if="order.status === 'cancelled'">Cancelled. The files are closed to the shop and deleted on time.</template>
@@ -193,6 +200,17 @@ const settings = (item: OrderItem) => [
             </div>
             <p v-if="problem" class="mt-4 text-danger" role="alert">{{ problem }}</p>
         </section>
+
+        <OrderPayments
+            :url="url"
+            :reference="order.reference"
+            :total="order.total"
+            :currency="currency"
+            :payments="payments"
+            :is-payable="order.isPayable"
+            :can-record="canRecordPayments"
+            :reasons="refundReasons"
+        />
 
         <ul class="space-y-4">
             <li v-for="item in order.items" :key="item.key" class="rounded-2xl border border-line p-5 sm:p-6">

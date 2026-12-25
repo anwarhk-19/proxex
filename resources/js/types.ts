@@ -95,6 +95,8 @@ export interface CustomerOrder {
     fee: number;
     tax: number;
     total: number;
+    payment: 'free' | 'unpaid' | 'paid' | 'partially_refunded' | 'refunded';
+    isPayable: boolean;
     deadline: string | null;
     items: OrderItem[];
 }
@@ -140,4 +142,14 @@ export interface Ad {
     alt: string | null;
     width: number;
     height: number;
+}
+
+export interface OrderPayment {
+    id: string;
+    method: 'cash' | 'upi' | 'online';
+    amount: number;
+    refunded: number;
+    paidAt: string;
+    by: string | null;
+    refunds: { id: string; amount: number; reason: string | null; at: string; by: string | null }[];
 }

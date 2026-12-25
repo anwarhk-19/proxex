@@ -32,7 +32,7 @@ class HomeController
             'counts' => $orders->openCounts(...),
             'today' => fn () => $orders->today($shop),
             'revenue' => fn () => $membership->allows(EmployeePermission::ViewReports) ? $orders->revenue($shop) : null,
-            'next' => fn () => $orders->in(OrderList::Open)->with(['branch', 'items.file'])->oldest('submitted_at')->limit(5)->get()
+            'next' => fn () => $orders->in(OrderList::Open)->with(['branch', 'items.file', 'payments'])->oldest('submitted_at')->limit(5)->get()
                 ->map(fn (PrintOrder $order) => OrderData::forShop($order)),
             'retention' => [
                 'afterPrint' => $policy->after_print_minutes->value,

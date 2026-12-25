@@ -23,7 +23,7 @@ enum EmployeePermission: string
     {
         return match ($this) {
             self::UpdateOrderStatus => 'Update order status',
-            self::RecordPayments => 'Record payments',
+            self::RecordPayments => 'Record payments and refunds',
             self::ManagePrinters => 'Manage printers',
             self::ManagePricing => 'Change prices',
             self::ManageQrCodes => 'Manage QR codes',

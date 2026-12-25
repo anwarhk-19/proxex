@@ -140,6 +140,11 @@ Route::middleware('signed-in')->group(function () {
             Route::get('{order}/files/{file}/content', 'content')->middleware('signed:relative')->name('files.content');
         });
 
+        Route::controller(Shop\PaymentController::class)->prefix('orders/{order}/payments')->name('payments.')->scopeBindings()->group(function () {
+            Route::post('/', 'store')->name('store');
+            Route::post('{payment}/refund', 'refund')->name('refund');
+        });
+
         Route::controller(Shop\ProfileController::class)->prefix('profile')->name('profile.')->group(function () {
             Route::get('/', 'edit')->name('edit');
             Route::put('/', 'update')->name('update');

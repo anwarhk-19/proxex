@@ -8,7 +8,7 @@ use App\Models\PrintFile;
 use App\Models\PrintOrder;
 use App\Models\PrintOrderItem;
 
-/** An order as the customer's page and the shop's page show it. Load `items.file` first. */
+/** An order as the customer's page and the shop's page show it. Load `items.file` and `payments` first. */
 class OrderData
 {
     /**
@@ -39,6 +39,8 @@ class OrderData
             'fee' => $order->service_fee_minor,
             'tax' => $order->tax_minor,
             'total' => $order->total_minor,
+            'payment' => $order->paymentState(),
+            'isPayable' => $order->isPayable(),
             'deadline' => $files->min('expires_at')?->toIso8601String(),
             'items' => $order->items->map(function (PrintOrderItem $item) use ($withFiles): array {
                 $file = $withFiles && $item->file?->isAccessible() ? $item->file : null;

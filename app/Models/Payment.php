@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Events\OrderChanged;
 use App\Models\Concerns\HasPublicId;
 use App\Tenancy\BelongsToShop;
 use Database\Factories\PaymentFactory;
@@ -28,6 +29,16 @@ class Payment extends Model
             'refunded_minor' => 'integer',
             'paid_at' => 'immutable_datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Open pages show whether an order is paid.
+        static::saved(function (self $payment): void {
+            if ($payment->print_order_id !== null) {
+                OrderChanged::announce(PrintOrder::query()->findOrFail($payment->print_order_id));
+            }
+        });
     }
 
     /** @return BelongsTo<PrintOrder, $this> */

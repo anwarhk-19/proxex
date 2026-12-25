@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentStatus;
 use App\Enums\PrintOrderStatus;
 use App\Events\OrderChanged;
 use App\Models\Concerns\HasPublicId;
@@ -70,6 +71,28 @@ class PrintOrder extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /** Whether the customer owes, or paid, anything. Load `payments` first. */
+    public function paymentState(): string
+    {
+        if ($this->total_minor === 0) {
+            return 'free';
+        }
+
+        // Only the latest one counts: after a full refund an order can be paid again.
+        $settled = $this->payments->whereIn('status', [PaymentStatus::Paid, PaymentStatus::PartiallyRefunded, PaymentStatus::Refunded])
+            ->sortByDesc('id')->first();
+
+        return $settled === null ? 'unpaid' : $settled->status->value;
+    }
+
+    /** Load `payments` first. */
+    public function isPayable(): bool
+    {
+        return $this->submitted_at !== null
+            && in_array($this->status, [PrintOrderStatus::Pending, PrintOrderStatus::Accepted, PrintOrderStatus::Printing, PrintOrderStatus::Completed, PrintOrderStatus::Failed], true)
+            && in_array($this->paymentState(), ['unpaid', PaymentStatus::Refunded->value], true);
     }
 
     protected static function booted(): void

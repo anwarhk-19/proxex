@@ -1,4 +1,4 @@
-import type { CustomerOrder, OrderItem, Plan, Subscription } from '@/types';
+import type { CustomerOrder, OrderItem, OrderPayment, Plan, Subscription } from '@/types';
 
 export const money = (minor: number, currency: string) =>
     new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(minor / 100);
@@ -57,3 +57,13 @@ export const subscriptionStatus: Record<Subscription['status'], string> = {
     active: 'Active',
     past_due: 'Payment due',
 };
+
+export const paymentState: Record<CustomerOrder['payment'], string> = {
+    free: '',
+    unpaid: 'Not paid',
+    paid: 'Paid',
+    partially_refunded: 'Partly refunded',
+    refunded: 'Refunded',
+};
+
+export const methods: Record<OrderPayment['method'], string> = { cash: 'cash', upi: 'UPI', online: 'online payment' };
