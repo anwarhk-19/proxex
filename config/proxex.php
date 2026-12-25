@@ -1,8 +1,8 @@
 <?php
 
 /*
-| Limits for customer uploads. Retention is not configured here: the Master
-| Admin sets it, and it lives in the privacy_settings table.
+| Limits for customer uploads. Deletion times are not configured here: they are
+| set on the Settings page and live in the privacy_settings table.
 */
 
 return [
@@ -22,15 +22,10 @@ return [
         'max_minutes' => 720,
     ],
 
-    // A single order above this must be arranged at the counter.
-    'max_order_minor' => 10_000_000,
+    // Which day it is, for ads. Pages show times in the visitor's own time zone.
+    'timezone' => env('SHOP_TIMEZONE', 'Asia/Kolkata'),
 
-    // Where browsers reach Reverb. Empty means the same host and port as the page, which is
-    // right when Nginx passes /app on to it. Local development uses port 8080 directly.
-    'live' => [
-        'host' => env('REVERB_PUBLIC_HOST'),
-        'port' => env('REVERB_PUBLIC_PORT'),
-    ],
+    'max_copies' => 100,
 
     'malware' => [
         // For example unix:///var/run/clamav/clamd.ctl or tcp://127.0.0.1:3310.

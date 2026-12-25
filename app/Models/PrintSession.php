@@ -39,12 +39,6 @@ class PrintSession extends Model
         return $this->belongsTo(QrCode::class);
     }
 
-    /** @return BelongsTo<ShopBranch, $this> */
-    public function branch(): BelongsTo
-    {
-        return $this->belongsTo(ShopBranch::class, 'branch_id');
-    }
-
     /** @return HasMany<PrintFile, $this> */
     public function files(): HasMany
     {

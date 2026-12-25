@@ -1,10 +1,7 @@
 <?php
 
-use App\Http\Middleware\EnsureActiveUser;
-use App\Http\Middleware\EnsureMasterAdmin;
 use App\Http\Middleware\EnterPrintSession;
 use App\Http\Middleware\EnterShop;
-use App\Http\Middleware\EnterShopAsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\OfferGoogleAds;
 use App\Http\Middleware\SecurityHeaders;
@@ -23,20 +20,16 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'signed-in', 'throttle:120,1']])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
         $middleware->web(append: [HandleInertiaRequests::class]);
 
-        $middleware->group('signed-in', ['auth', AuthenticateSession::class, EnsureActiveUser::class]);
-        $middleware->alias(['master-admin' => EnsureMasterAdmin::class, 'shop' => EnterShop::class, 'admin-shop' => EnterShopAsAdmin::class, 'print-session' => EnterPrintSession::class, 'google-ads' => OfferGoogleAds::class]);
+        $middleware->group('signed-in', ['auth', AuthenticateSession::class]);
+        $middleware->alias(['shop' => EnterShop::class, 'print-session' => EnterPrintSession::class, 'google-ads' => OfferGoogleAds::class]);
         $middleware->redirectGuestsTo(fn () => route('login'));
-        $middleware->redirectUsersTo(fn () => route('dashboard'));
+        $middleware->redirectUsersTo(fn () => route('shop.orders.index'));
 
         // The shop must be known before other models in the URL are looked up.
-        $middleware->prependToPriorityList(SubstituteBindings::class, EnsureActiveUser::class);
-        $middleware->prependToPriorityList(SubstituteBindings::class, EnsureMasterAdmin::class);
-        $middleware->prependToPriorityList(SubstituteBindings::class, EnterShopAsAdmin::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, EnterShop::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, EnterPrintSession::class);
     })

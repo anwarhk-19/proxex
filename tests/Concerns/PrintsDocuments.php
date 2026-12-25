@@ -4,9 +4,7 @@ namespace Tests\Concerns;
 
 use App\Models\PrintFile;
 use App\Models\PrintOrder;
-use App\Models\PrintPrice;
 use App\Models\PrintSession;
-use App\Models\PrintSetting;
 use App\Models\QrCode;
 use App\Models\Shop;
 use Illuminate\Http\UploadedFile;
@@ -27,13 +25,7 @@ trait PrintsDocuments
         // Lets JSON requests carry cookies, as they do in a browser.
         $this->withCredentials();
         $this->shop = Shop::factory()->create();
-        $this->code = $this->platformWide(function () {
-            PrintSetting::factory()->for($this->shop)->create();
-            PrintPrice::factory()->for($this->shop)->create(['price_per_page_minor' => 200]);
-            PrintPrice::factory()->for($this->shop)->create(['color_mode' => 'color', 'price_per_page_minor' => 1000]);
-
-            return QrCode::factory()->for($this->shop)->create();
-        });
+        $this->code = $this->platformWide(fn () => QrCode::factory()->for($this->shop)->create());
     }
 
     /** Scans the code and keeps the cookie, as a browser would. Returns the session's address. */

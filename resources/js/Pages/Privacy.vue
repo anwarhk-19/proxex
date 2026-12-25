@@ -4,7 +4,7 @@ import PublicLayout from '@/Layouts/PublicLayout.vue';
 import type { Retention } from '@/types';
 import { Head } from '@inertiajs/vue3';
 
-defineProps<{ retention: Retention; usesNetworks: boolean; usesGoogle: boolean; contact: string | null }>();
+defineProps<{ retention: Retention; usesNetworks: boolean; usesGoogle: boolean }>();
 </script>
 
 <template>
@@ -26,8 +26,7 @@ defineProps<{ retention: Retention; usesNetworks: boolean; usesGoogle: boolean; 
             <section>
                 <h2>What we keep</h2>
                 <p>
-                    You don’t need an account and we don’t ask for your name. After your files are gone we keep the order number, print options, price
-                    and times for the shop’s records, and proof that the files were deleted.
+                    You don’t need an account and we don’t ask for your name. After your files are gone we keep the order number, print options and times for the shop’s records, and proof that the files were deleted.
                 </p>
             </section>
             <section>
@@ -50,12 +49,6 @@ defineProps<{ retention: Retention; usesNetworks: boolean; usesGoogle: boolean; 
                     <a href="https://policies.google.com/technologies/partner-sites" rel="noopener" class="font-medium text-brand">how Google uses this information</a>
                     and change your
                     <a href="https://adssettings.google.com" rel="noopener" class="font-medium text-brand">Google ad settings</a>.
-                </p>
-            </section>
-            <section v-if="contact">
-                <h2>Questions</h2>
-                <p>
-                    Write to <a :href="`mailto:${contact}`" class="font-medium text-brand">{{ contact }}</a>.
                 </p>
             </section>
         </article>

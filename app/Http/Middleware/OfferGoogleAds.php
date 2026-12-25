@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\PlatformSetting;
+use App\Models\AdSetting;
 use App\Ordering\CustomerSessions;
 use Closure;
 use Illuminate\Http\Request;
@@ -23,7 +23,7 @@ class OfferGoogleAds
 
     public function handle(Request $request, Closure $next): Response
     {
-        $settings = PlatformSetting::current();
+        $settings = AdSetting::current();
 
         if ($settings->google_publisher === null || $settings->google_slot === null || $request->user() !== null || $this->sessions->hasAny($request)) {
             return $next($request);

@@ -4,12 +4,12 @@ import TextField from '@/Components/TextField.vue';
 import AuthLayout from '@/Layouts/AuthLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 
-const props = defineProps<{ token: string; email: string; invitation: boolean }>();
-const title = props.invitation ? 'Set up your account' : 'Choose a new password';
+const props = defineProps<{ token: string; email: string }>();
+const title = 'Choose a new password';
 const form = useForm({ token: props.token, email: props.email, password: '', password_confirmation: '' });
 
 const submit = () =>
-    form.post(props.invitation ? '/invitation' : '/reset-password', {
+    form.post('/reset-password', {
         onFinish: () => form.reset('password', 'password_confirmation'),
     });
 </script>

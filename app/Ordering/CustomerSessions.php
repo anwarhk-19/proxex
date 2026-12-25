@@ -30,7 +30,6 @@ class CustomerSessions
         $session = new PrintSession;
         $session->forceFill([
             'shop_id' => $code->shop_id,
-            'branch_id' => $code->branch_id,
             'qr_code_id' => $code->id,
             'token_hash' => SecureToken::hash($token),
             'status' => PrintSessionStatus::Active,

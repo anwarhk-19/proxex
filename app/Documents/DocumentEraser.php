@@ -5,10 +5,8 @@ namespace App\Documents;
 use App\Enums\DeletionStatus;
 use App\Enums\DeletionTrigger;
 use App\Enums\PrintFileStatus;
-use App\Events\OrderChanged;
 use App\Models\DeletionLog;
 use App\Models\PrintFile;
-use App\Models\PrintOrder;
 use App\Ordering\OrderFiles;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -146,19 +144,8 @@ class DocumentEraser
             }
 
             $record($file, DeletionLog::query()->where('file_public_id', $file->public_id)->firstOrFail());
-            $this->announce($file);
 
             return true;
         }, attempts: 3);
-    }
-
-    /** Open pages show whether the file is really gone. */
-    private function announce(PrintFile $file): void
-    {
-        $order = $file->print_order_id === null ? null : PrintOrder::query()->find($file->print_order_id);
-
-        if ($order !== null) {
-            OrderChanged::announce($order);
-        }
     }
 }

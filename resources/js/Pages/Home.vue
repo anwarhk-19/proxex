@@ -8,7 +8,7 @@ const points = [
     {
         icon: QrCode,
         title: 'Scan to start',
-        text: 'Every print shop has its own QR code. Scanning it opens the upload page, with no account and no app.',
+        text: 'The shop’s QR code opens the upload page. No account and no app.',
     },
     {
         icon: Printer,

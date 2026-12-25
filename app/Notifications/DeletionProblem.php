@@ -5,7 +5,7 @@ namespace App\Notifications;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** Counts only. Which shop and order it concerns is on the page, behind a sign-in. */
+/** Counts only, never a file name. */
 class DeletionProblem extends Notification
 {
     public function __construct(public int $files, public bool $queueIsStalled) {}
@@ -31,7 +31,6 @@ class DeletionProblem extends Notification
             $mail->line('The queue worker missed deletions, so the scheduler is doing them a few minutes late. Check that the worker is running.');
         }
 
-        return $mail->action('See what is wrong', route('admin.deletions.index'))
-            ->line('You get this email every hour until it is solved.');
+        return $mail->line('The server log has the details. You get this email every hour until it is solved.');
     }
 }

@@ -3,7 +3,6 @@
 namespace App\Ads;
 
 use App\Models\Ad;
-use App\Models\PlatformSetting;
 use Illuminate\Support\Facades\DB;
 
 class AdCounter
@@ -22,7 +21,7 @@ class AdCounter
     private function add(Ad $ad, string $what): void
     {
         DB::table('ad_daily_stats')->upsert(
-            [['ad_id' => $ad->id, 'date' => now(PlatformSetting::current()->timezone)->toDateString(), $what => 1]],
+            [['ad_id' => $ad->id, 'date' => now(config('proxex.timezone'))->toDateString(), $what => 1]],
             ['ad_id', 'date'],
             [$what => DB::raw("{$what} + 1")],
         );

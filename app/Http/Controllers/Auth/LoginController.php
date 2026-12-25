@@ -26,7 +26,7 @@ class LoginController
         $user->forceFill(['last_login_at' => now()])->save();
         $audit->record('auth.login', $user);
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->intended(route('shop.orders.index'));
     }
 
     public function destroy(Request $request, AuditLogger $audit): RedirectResponse

@@ -3,9 +3,7 @@
 namespace Tests\Feature\Customer;
 
 use App\Models\Ad;
-use App\Models\PlatformSetting;
-use App\Models\Shop;
-use App\Models\User;
+use App\Models\AdSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +43,7 @@ class AdsTest extends TestCase
 
     private function useGoogle(): void
     {
-        PlatformSetting::current()->forceFill(['google_publisher' => 'ca-pub-1234567890123456', 'google_slot' => '1234567890'])->save();
+        AdSetting::current()->forceFill(['google_publisher' => 'ca-pub-1234567890123456', 'google_slot' => '1234567890'])->save();
     }
 
     /** @return array<string, mixed> */
@@ -53,25 +51,21 @@ class AdsTest extends TestCase
     {
         return [
             'kind' => 'banner', 'name' => 'Cafe', 'image' => UploadedFile::fake()->image('a.png', 900, 300), 'alt_text' => 'Tea',
-            'link_url' => 'https://cafe.example/', 'starts_on' => '2026-03-01', 'ends_on' => null, 'is_active' => 1, 'shops' => [], ...$changes,
+            'link_url' => 'https://cafe.example/', 'starts_on' => '2026-03-01', 'ends_on' => null, 'is_active' => 1, ...$changes,
         ];
     }
 
-    public function test_only_running_ads_for_this_shop_are_shown(): void
+    public function test_only_running_ads_are_shown(): void
     {
         $this->ad(['is_active' => false]);
         $this->ad(['starts_on' => '2026-03-11']);
         $this->ad(['ends_on' => '2026-03-09']);
-        $elsewhere = $this->ad();
-        $elsewhere->shops()->attach($other = Shop::factory()->create());
-        $other->delete();
         $url = $this->scan();
         $this->get($url)->assertInertia(fn ($page) => $page->where('ad', null));
 
         $here = $this->ad(['ends_on' => '2026-03-10']);
-        $here->shops()->attach($this->shop);
         $this->get($url)->assertInertia(fn ($page) => $page->where('ad.id', $here->public_id)->missing('ad.name'));
-        $this->get('/print/finished')->assertInertia(fn ($page) => $page->where('ad', null));
+        $this->get('/print/finished')->assertInertia(fn ($page) => $page->where('ad.id', $here->public_id));
     }
 
     public function test_views_and_clicks_are_counted_without_recording_anyone(): void
@@ -134,45 +128,44 @@ class AdsTest extends TestCase
     public function test_the_sellers_file_lists_google_and_other_networks(): void
     {
         $this->useGoogle();
-        PlatformSetting::current()->forceFill(['ads_txt' => 'other.example, 42, DIRECT'])->save();
+        AdSetting::current()->forceFill(['ads_txt' => 'other.example, 42, DIRECT'])->save();
 
         $this->assertSame("google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\nother.example, 42, DIRECT\n", $this->get('/ads.txt')->assertOk()->getContent());
     }
 
-    public function test_the_master_admin_manages_ads(): void
+    public function test_the_shop_manages_ads(): void
     {
-        $this->actingAs(User::factory()->masterAdmin()->create());
-        $this->post('/admin/ads', $this->form(['link_url' => 'javascript:alert(1)', 'ends_on' => '2026-02-01']))->assertSessionHasErrors(['link_url', 'ends_on']);
-        $this->post('/admin/ads', $this->form(['image' => UploadedFile::fake()->image('a.png', 300, 300)]))->assertSessionHasErrors('image');
-        $this->post('/admin/ads', $this->form(['image' => UploadedFile::fake()->createWithContent('a.png', '<svg onload=alert(1)>')]))->assertSessionHasErrors('image');
+        $this->actingAs($this->shop->owner);
+        $this->post('/settings/ads', $this->form(['link_url' => 'javascript:alert(1)', 'ends_on' => '2026-02-01']))->assertSessionHasErrors(['link_url', 'ends_on']);
+        $this->post('/settings/ads', $this->form(['image' => UploadedFile::fake()->image('a.png', 300, 300)]))->assertSessionHasErrors('image');
+        $this->post('/settings/ads', $this->form(['image' => UploadedFile::fake()->createWithContent('a.png', '<svg onload=alert(1)>')]))->assertSessionHasErrors('image');
         $this->assertSame([], Storage::disk('public')->allFiles());
 
-        $this->post('/admin/ads', $this->form(['shops' => [$this->shop->public_id]]))->assertSessionHasNoErrors();
+        $this->post('/settings/ads', $this->form())->assertSessionHasNoErrors();
         $ad = Ad::query()->sole();
         $first = $ad->image_path;
-        $this->assertSame([900, 300, 1], [$ad->width, $ad->height, $ad->shops()->count()]);
+        $this->assertSame([900, 300], [$ad->width, $ad->height]);
         Storage::disk('public')->assertExists($first);
 
         // Without a new image the old one stays. The kind cannot change.
-        $this->put("/admin/ads/{$ad->public_id}", $this->form(['image' => null, 'name' => 'Cafe 2', 'kind' => 'network']))->assertSessionHasNoErrors();
+        $this->put("/settings/ads/{$ad->public_id}", $this->form(['image' => null, 'name' => 'Cafe 2', 'kind' => 'network']))->assertSessionHasNoErrors();
         $this->assertSame([$first, 'Cafe 2', 'banner'], [$ad->refresh()->image_path, $ad->name, $ad->kind->value]);
-        $this->put("/admin/ads/{$ad->public_id}", $this->form())->assertSessionHasNoErrors();
+        $this->put("/settings/ads/{$ad->public_id}", $this->form())->assertSessionHasNoErrors();
         Storage::disk('public')->assertMissing($first);
 
-        $this->post('/admin/ads', $this->form(['kind' => 'network', 'code' => '<b>x</b>', 'size' => '970x600']))->assertSessionHasErrors('size');
-        $this->put('/admin/ads/networks', ['google_publisher' => '"><script>', 'google_slot' => ''])->assertSessionHasErrors(['google_publisher', 'google_slot']);
+        $this->post('/settings/ads', $this->form(['kind' => 'network', 'code' => '<b>x</b>', 'size' => '970x600']))->assertSessionHasErrors('size');
+        $this->put('/settings/ads/networks', ['google_publisher' => '"><script>', 'google_slot' => ''])->assertSessionHasErrors(['google_publisher', 'google_slot']);
         $this->assertDatabaseHas('audit_logs', ['action' => 'ad.created']);
     }
 
-    public function test_shops_cannot_manage_ads(): void
+    public function test_visitors_cannot_manage_ads(): void
     {
         $ad = $this->ad();
-        $this->actingAs($this->shop->owner);
 
-        $this->get('/admin/ads')->assertForbidden();
-        $this->post('/admin/ads', $this->form())->assertForbidden();
-        $this->put("/admin/ads/{$ad->public_id}", $this->form())->assertForbidden();
-        $this->put('/admin/ads/networks', [])->assertForbidden();
+        $this->get('/settings/ads')->assertRedirect('/login');
+        $this->post('/settings/ads', $this->form())->assertRedirect('/login');
+        $this->put("/settings/ads/{$ad->public_id}", $this->form())->assertRedirect('/login');
+        $this->put('/settings/ads/networks', [])->assertRedirect('/login');
     }
 
     public function test_the_privacy_page_describes_the_settings_in_force(): void

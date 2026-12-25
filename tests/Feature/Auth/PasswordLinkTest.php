@@ -3,7 +3,6 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
-use App\Notifications\AccountInvitation;
 use App\Notifications\ResetPassword;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,10 +20,10 @@ class PasswordLinkTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function token(User $user, string $broker): string
+    private function token(User $user): string
     {
         /** @var PasswordBroker $passwords */
-        $passwords = Password::broker($broker);
+        $passwords = Password::broker();
 
         return $passwords->createToken($user);
     }
@@ -55,18 +54,16 @@ class PasswordLinkTest extends TestCase
         });
     }
 
-    public function test_both_emails_survive_the_real_queue_and_stay_encrypted_in_it(): void
+    public function test_the_email_survives_the_real_queue_and_stays_encrypted_in_it(): void
     {
         $queue = 'test-'.uniqid();
         config(['queue.default' => 'redis', 'queue.connections.redis.queue' => $queue]);
         $user = User::factory()->create();
 
-        $user->notify(new AccountInvitation('invitation-token', 'Corner Prints'));
         $user->notify(new ResetPassword('reset-token'));
 
         $waiting = implode('', Redis::connection()->lrange("queues:{$queue}", 0, -1));
         $this->assertNotSame('', $waiting);
-        $this->assertStringNotContainsString('invitation-token', $waiting);
         $this->assertStringNotContainsString('reset-token', $waiting);
 
         $this->artisan('queue:work', ['--stop-when-empty' => true, '--tries' => 1])->run();
@@ -74,7 +71,6 @@ class PasswordLinkTest extends TestCase
         /** @var ArrayTransport $transport */
         $transport = Mail::mailer('array')->getSymfonyTransport();
         $sent = $transport->messages()->map(fn (SentMessage $message) => $message->getOriginalMessage()->getTextBody())->implode('');
-        $this->assertStringContainsString('/invitation/invitation-token', $sent);
         $this->assertStringContainsString('/reset-password/reset-token', $sent);
         $this->assertDatabaseCount('failed_jobs', 0);
     }
@@ -82,7 +78,7 @@ class PasswordLinkTest extends TestCase
     public function test_a_reset_link_works_once(): void
     {
         $user = User::factory()->create(['email_verified_at' => null]);
-        $token = $this->token($user, 'users');
+        $token = $this->token($user);
 
         $this->submit('/reset-password', $user, $token)->assertRedirect('/login');
         $this->assertTrue(Auth::validate(['email' => $user->email, 'password' => 'a brand new secret']));
@@ -94,40 +90,9 @@ class PasswordLinkTest extends TestCase
     public function test_links_expire(): void
     {
         $user = User::factory()->create();
-        $reset = $this->token($user, 'users');
-        $invitation = $this->token($user, 'invitations');
+        $reset = $this->token($user);
 
         $this->travel(61)->minutes();
         $this->submit('/reset-password', $user, $reset)->assertSessionHasErrors('email');
-
-        $this->travel(72)->hours();
-        $this->submit('/invitation', $user, $invitation)->assertSessionHasErrors('email');
-    }
-
-    public function test_reset_and_invitation_links_are_not_interchangeable(): void
-    {
-        $user = User::factory()->create();
-
-        $this->submit('/invitation', $user, $this->token($user, 'users'))->assertSessionHasErrors('email');
-        $this->submit('/reset-password', $user, $this->token($user, 'invitations'))->assertSessionHasErrors('email');
-    }
-
-    public function test_an_unused_invitation_dies_once_the_account_has_a_password(): void
-    {
-        $user = User::factory()->employee()->create(['email_verified_at' => null]);
-        $invitation = $this->token($user, 'invitations');
-
-        $this->submit('/reset-password', $user, $this->token($user, 'users'))->assertRedirect('/login');
-
-        $this->submit('/invitation', $user, $invitation)->assertSessionHasErrors('email');
-    }
-
-    public function test_the_invitation_email_links_to_the_invitation_page(): void
-    {
-        $user = User::factory()->employee()->create();
-        $mail = (new AccountInvitation('abc', 'Corner Prints'))->toMail($user);
-
-        $this->assertStringContainsString('/invitation/abc', $mail->actionUrl);
-        $this->assertStringContainsString('72 hours', implode(' ', $mail->outroLines));
     }
 }

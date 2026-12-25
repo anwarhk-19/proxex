@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\UserStatus;
 use App\Models\User;
 use App\Support\AuditLogger;
 use Illuminate\Foundation\Http\FormRequest;
@@ -31,20 +30,7 @@ class LoginRequest extends FormRequest
     {
         $this->ensureNotRateLimited();
 
-        $suspended = false;
-        // Laravel only runs this callback once the password is known to be right,
-        // so "suspended" is never revealed to someone guessing.
-        $signedIn = Auth::attemptWhen(
-            $this->only('email', 'password'),
-            function (User $user) use (&$suspended): bool {
-                $suspended = $user->status !== UserStatus::Active;
-
-                return ! $suspended;
-            },
-            $this->boolean('remember'),
-        );
-
-        if (! $signedIn) {
+        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             foreach ($this->limits() as $key => $max) {
                 RateLimiter::hit($key, 60);
             }
@@ -52,11 +38,10 @@ class LoginRequest extends FormRequest
             $audit->record(
                 'auth.login_failed',
                 subject: User::query()->where('email', $this->string('email'))->first(),
-                details: ['reason' => $suspended ? 'suspended' : 'credentials'],
                 keepAddress: true,
             );
 
-            throw ValidationException::withMessages(['email' => __($suspended ? 'auth.suspended' : 'auth.failed')]);
+            throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
         RateLimiter::clear(array_key_first($this->limits()));

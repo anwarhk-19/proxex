@@ -3,16 +3,12 @@
 namespace Tests\Feature\Tenancy;
 
 use App\Models\AuditLog;
-use App\Models\Payment;
 use App\Models\PrintFile;
-use App\Models\PrintJob;
 use App\Models\PrintOrder;
 use App\Models\PrintOrderItem;
 use App\Models\PrintSession;
 use App\Models\QrCode;
 use App\Models\Shop;
-use App\Models\ShopBranch;
-use App\Models\ShopEmployee;
 use App\Support\AuditLogger;
 use App\Tenancy\CrossShopWrite;
 use App\Tenancy\MissingShopContext;
@@ -60,7 +56,7 @@ class ShopIsolationTest extends TestCase
             }
         }
 
-        $this->assertGreaterThanOrEqual(15, $checked);
+        $this->assertGreaterThanOrEqual(7, $checked);
     }
 
     public function test_reading_without_a_shop_context_fails(): void
@@ -111,26 +107,25 @@ class ShopIsolationTest extends TestCase
 
     public function test_a_shop_cannot_update_or_delete_another_shops_record(): void
     {
-        $branch = $this->platformWide(fn () => ShopBranch::factory()->for($this->shopB)->create());
+        $order = $this->platformWide(fn () => PrintOrder::factory()->for($this->shopB)->create());
         $this->context->enter($this->shopA);
 
-        foreach ([fn () => $branch->update(['name' => 'Taken']), fn () => $branch->delete()] as $attempt) {
+        foreach ([fn () => $order->forceFill(['status' => 'completed'])->save(), fn () => $order->delete()] as $attempt) {
             try {
                 $attempt();
                 $this->fail('The write was not refused.');
             } catch (CrossShopWrite) {
-                $this->assertDatabaseMissing('shop_branches', ['id' => $branch->id, 'name' => 'Taken']);
-                $this->assertDatabaseHas('shop_branches', ['id' => $branch->id, 'deleted_at' => null]);
+                $this->assertDatabaseHas('print_orders', ['id' => $order->id, 'status' => 'pending']);
             }
         }
     }
 
     public function test_a_record_cannot_move_to_another_shop_even_platform_wide(): void
     {
-        $branch = $this->platformWide(fn () => ShopBranch::factory()->for($this->shopA)->create());
+        $order = $this->platformWide(fn () => PrintOrder::factory()->for($this->shopA)->create());
         $this->expectException(CrossShopWrite::class);
 
-        $this->platformWide(fn () => $branch->forceFill(['shop_id' => $this->shopB->id])->save());
+        $this->platformWide(fn () => $order->forceFill(['shop_id' => $this->shopB->id])->save());
     }
 
     public function test_the_previous_context_returns_after_a_nested_run_that_throws(): void
@@ -162,9 +157,6 @@ class ShopIsolationTest extends TestCase
     public static function crossShopLinks(): array
     {
         return [
-            'order to branch' => [fn (Shop $a, Shop $b) => PrintOrder::factory()->for($a)->create([
-                'branch_id' => ShopBranch::factory()->for($b)->create()->id,
-            ])],
             'file to session' => [fn (Shop $a, Shop $b) => PrintFile::factory()->for($a)->create([
                 'print_session_id' => PrintSession::factory()->for($b)->create()->id,
             ])],
@@ -174,17 +166,8 @@ class ShopIsolationTest extends TestCase
             'item to file' => [fn (Shop $a, Shop $b) => PrintOrderItem::factory()->for($a)->create([
                 'print_file_id' => PrintFile::factory()->for($b)->create()->id,
             ])],
-            'job to order' => [fn (Shop $a, Shop $b) => PrintJob::factory()->for($a)->create([
-                'print_order_id' => PrintOrder::factory()->for($b)->create()->id,
-            ])],
             'session to QR code' => [fn (Shop $a, Shop $b) => PrintSession::factory()->for($a)->create([
                 'qr_code_id' => QrCode::factory()->for($b)->create()->id,
-            ])],
-            'payment to order' => [fn (Shop $a, Shop $b) => Payment::factory()->for($a)->create([
-                'print_order_id' => PrintOrder::factory()->for($b)->create()->id,
-            ])],
-            'employee to branch' => [fn (Shop $a, Shop $b) => ShopEmployee::factory()->for($a)->create([
-                'branch_id' => ShopBranch::factory()->for($b)->create()->id,
             ])],
         ];
     }

@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
-use App\Enums\PaymentStatus;
+use App\Enums\PrintFileStatus;
 use App\Enums\PrintOrderStatus;
-use App\Events\OrderChanged;
 use App\Models\Concerns\HasPublicId;
 use App\Support\SecureToken;
 use App\Tenancy\BelongsToShop;
 use Database\Factories\PrintOrderFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,13 +28,8 @@ class PrintOrder extends Model
         return [
             'status' => PrintOrderStatus::class,
             'submitted_at' => 'immutable_datetime',
-            'accepted_at' => 'immutable_datetime',
             'completed_at' => 'immutable_datetime',
             'cancelled_at' => 'immutable_datetime',
-            'subtotal_minor' => 'integer',
-            'service_fee_minor' => 'integer',
-            'tax_minor' => 'integer',
-            'total_minor' => 'integer',
         ];
     }
 
@@ -41,12 +37,6 @@ class PrintOrder extends Model
     public function session(): BelongsTo
     {
         return $this->belongsTo(PrintSession::class, 'print_session_id');
-    }
-
-    /** @return BelongsTo<ShopBranch, $this> */
-    public function branch(): BelongsTo
-    {
-        return $this->belongsTo(ShopBranch::class, 'branch_id');
     }
 
     /** @return HasMany<PrintOrderItem, $this> */
@@ -61,38 +51,18 @@ class PrintOrder extends Model
         return $this->hasMany(PrintFile::class);
     }
 
-    /** @return HasMany<PrintJob, $this> */
-    public function jobs(): HasMany
+    /**
+     * Still work for the shop: not finished, and with a file that can be opened. The rest is history.
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function waiting(Builder $query): void
     {
-        return $this->hasMany(PrintJob::class);
-    }
-
-    /** @return HasMany<Payment, $this> */
-    public function payments(): HasMany
-    {
-        return $this->hasMany(Payment::class);
-    }
-
-    /** Whether the customer owes, or paid, anything. Load `payments` first. */
-    public function paymentState(): string
-    {
-        if ($this->total_minor === 0) {
-            return 'free';
-        }
-
-        // Only the latest one counts: after a full refund an order can be paid again.
-        $settled = $this->payments->whereIn('status', [PaymentStatus::Paid, PaymentStatus::PartiallyRefunded, PaymentStatus::Refunded])
-            ->sortByDesc('id')->first();
-
-        return $settled === null ? 'unpaid' : $settled->status->value;
-    }
-
-    /** Load `payments` first. */
-    public function isPayable(): bool
-    {
-        return $this->submitted_at !== null
-            && in_array($this->status, [PrintOrderStatus::Pending, PrintOrderStatus::Accepted, PrintOrderStatus::Printing, PrintOrderStatus::Completed, PrintOrderStatus::Failed], true)
-            && in_array($this->paymentState(), ['unpaid', PaymentStatus::Refunded->value], true);
+        $query->whereIn('status', [PrintOrderStatus::Pending, PrintOrderStatus::Printing])->whereHas(
+            'files',
+            fn (Builder $files) => $files->where('status', PrintFileStatus::Stored)->where('expires_at', '>', now()),
+        );
     }
 
     protected static function booted(): void
@@ -101,11 +71,5 @@ class PrintOrder extends Model
             $order->reference ??= SecureToken::reference('PX');
         });
 
-        // Here and not in each action, so no change can be forgotten.
-        static::updated(function (self $order): void {
-            if ($order->wasChanged(['status', 'total_minor'])) {
-                OrderChanged::announce($order, isNew: $order->wasChanged('submitted_at'));
-            }
-        });
     }
 }

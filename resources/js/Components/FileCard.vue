@@ -1,30 +1,17 @@
 <script setup lang="ts">
 import ChoiceGroup from '@/Components/ChoiceGroup.vue';
 import TextField from '@/Components/TextField.vue';
-import { clock, money, plural } from '@/format';
+import { clock, plural } from '@/format';
 import { refresh, send } from '@/http';
-import type { Choice, OrderItem } from '@/types';
-import { Eye, FileText, Image, Trash2 } from 'lucide-vue-next';
-import { computed, reactive, ref, watch } from 'vue';
+import type { OrderItem } from '@/types';
+import { ChevronDown, Eye, FileText, Image, Trash2 } from 'lucide-vue-next';
+import { reactive, ref, watch } from 'vue';
 
-const props = defineProps<{ item: OrderItem; base: string; choices: Choice[]; currency: string; maxCopies: number }>();
+const props = defineProps<{ item: OrderItem; base: string; maxCopies: number }>();
 const emit = defineEmits<{ preview: []; remove: []; ready: [ready: boolean] }>();
 
 const options = reactive({ ...props.item.options });
 const errors = ref<Record<string, string>>({});
-
-const offered = (key: 'paper_size' | 'color_mode' | 'sides') => [...new Set(props.choices.map((choice) => choice[key]))];
-const papers = computed(() => offered('paper_size'));
-const colours = computed(() => offered('color_mode'));
-const sides = computed(() => offered('sides'));
-
-/** Keeps what was just chosen, and moves the rest to something the shop offers with it. */
-function fit(changed: 'paper_size' | 'color_mode' | 'sides') {
-    const keys = ['paper_size', 'color_mode', 'sides'] as const;
-    const score = (choice: Choice) => keys.reduce((sum, key) => sum + (choice[key] === options[key] ? (key === changed ? 10 : 1) : 0), 0);
-    const best = [...props.choices].sort((a, b) => score(b) - score(a))[0];
-    if (best) Object.assign(options, { paper_size: best.paper_size, color_mode: best.color_mode, sides: best.sides });
-}
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let latest = 0;
@@ -42,16 +29,10 @@ function save(delay = 0) {
     }, delay);
 }
 
-for (const key of ['paper_size', 'color_mode', 'sides'] as const) {
-    watch(
-        () => options[key],
-        () => {
-            fit(key);
-            save();
-        },
-    );
-}
-watch(() => options.orientation, () => save());
+watch(
+    () => [options.color_mode, options.paper_size, options.sides, options.orientation],
+    () => save(),
+);
 
 function setCopies(value: number) {
     options.copies = Math.min(props.maxCopies, Math.max(1, Math.round(value) || 1));
@@ -69,15 +50,11 @@ function setCopies(value: number) {
                     {{ plural(item.pageCount, 'page') }}<template v-if="item.expiresAt">, deleted at {{ clock(item.expiresAt) }}</template>
                 </p>
             </div>
-            <p class="font-semibold tabular-nums">{{ money(item.amount, currency) }}</p>
         </div>
 
         <template v-if="item.fileId">
             <div class="mt-4 space-y-4">
-                <ChoiceGroup v-if="colours.length > 1" v-model="options.color_mode" label="Colour" :options="colours" />
-                <ChoiceGroup v-if="papers.length > 1" v-model="options.paper_size" label="Paper" :options="papers" />
-                <ChoiceGroup v-if="sides.length > 1" v-model="options.sides" label="Sides" :options="sides" />
-                <ChoiceGroup v-model="options.orientation" label="Orientation" :options="['portrait', 'landscape']" />
+                <ChoiceGroup v-model="options.color_mode" label="Colour" :options="['bw', 'color']" />
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <label :for="`copies-${item.key}`" class="mb-1.5 block text-sm font-medium">Copies</label>
@@ -104,7 +81,17 @@ function setCopies(value: number) {
                         @change="save()"
                     />
                 </div>
-                <p v-if="errors.options || errors.request" class="text-sm text-danger">{{ errors.options ?? errors.request }}</p>
+                <details class="group">
+                    <summary class="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 font-medium text-brand">
+                        More options <ChevronDown class="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+                    </summary>
+                    <div class="mt-2 space-y-4">
+                        <ChoiceGroup v-model="options.paper_size" label="Paper" :options="['a4', 'a3', 'letter']" />
+                        <ChoiceGroup v-model="options.sides" label="Sides" :options="['single', 'double']" />
+                        <ChoiceGroup v-model="options.orientation" label="Orientation" :options="['portrait', 'landscape']" />
+                    </div>
+                </details>
+                <p v-if="errors.request" class="text-sm text-danger">{{ errors.request }}</p>
             </div>
         </template>
 

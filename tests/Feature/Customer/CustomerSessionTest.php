@@ -124,11 +124,11 @@ class CustomerSessionTest extends TestCase
         $url = $this->scan();
         $this->upload($url);
         $file = $this->latestFile();
-        $this->shop->forceFill(['status' => 'suspended'])->save();
+        $this->shop->update(['accepts_files' => false]);
 
         $this->assertSame($url, $this->scan());
         $this->upload($url)->assertSessionHasErrors('file');
-        $this->post("{$url}/order", ['total' => 200])->assertSessionHasErrors('order');
+        $this->post("{$url}/order")->assertSessionHasErrors('order');
         $this->delete("{$url}/files/{$file->public_id}")->assertRedirect();
         $this->assertSame('deleted', $this->latestFile()->status->value);
 

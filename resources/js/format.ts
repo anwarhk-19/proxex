@@ -1,7 +1,4 @@
-import type { CustomerOrder, OrderItem, OrderPayment, Plan, Subscription } from '@/types';
-
-export const money = (minor: number, currency: string) =>
-    new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(minor / 100);
+import type { CustomerOrder, OrderItem } from '@/types';
 
 export const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
@@ -35,10 +32,8 @@ export const describe = ({ options }: OrderItem) =>
 export const orderStatus: Record<CustomerOrder['status'], string> = {
     uploaded: 'Draft',
     pending: 'New',
-    accepted: 'Accepted',
     printing: 'Printing',
     completed: 'Printed',
-    failed: 'Failed',
     cancelled: 'Cancelled',
     expired: 'Expired',
     deleted: 'Deleted by customer',
@@ -46,24 +41,3 @@ export const orderStatus: Record<CustomerOrder['status'], string> = {
 
 export const moment = (iso: string) =>
     new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-
-export const calendarDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
-
-export const planPrice = ({ price, currency, interval }: Pick<Plan, 'price' | 'currency' | 'interval'>) =>
-    price ? `${money(price, currency)} per ${interval === 'yearly' ? 'year' : 'month'}` : 'free';
-
-export const subscriptionStatus: Record<Subscription['status'], string> = {
-    trialing: 'Free trial',
-    active: 'Active',
-    past_due: 'Payment due',
-};
-
-export const paymentState: Record<CustomerOrder['payment'], string> = {
-    free: '',
-    unpaid: 'Not paid',
-    paid: 'Paid',
-    partially_refunded: 'Partly refunded',
-    refunded: 'Refunded',
-};
-
-export const methods: Record<OrderPayment['method'], string> = { cash: 'cash', upi: 'UPI', online: 'online payment' };

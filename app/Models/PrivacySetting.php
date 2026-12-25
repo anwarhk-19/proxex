@@ -6,11 +6,10 @@ use App\Enums\AfterPrintRetention;
 use App\Enums\UnprintedExpiry;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 /**
- * The platform-wide retention policy: exactly one row, read by every shop.
+ * The retention policy: exactly one row.
  *
  * Only the two durations can vary. The rules below are constants so that no
  * request, setting or database edit can switch them.
@@ -23,12 +22,6 @@ class PrivacySetting extends Model
             'after_print_minutes' => AfterPrintRetention::class,
             'unprinted_minutes' => UnprintedExpiry::class,
         ];
-    }
-
-    /** @return BelongsTo<User, $this> */
-    public function updatedBy(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'updated_by');
     }
 
     public const CUSTOMER_CAN_DELETE = true;

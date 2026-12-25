@@ -123,13 +123,13 @@ class PreviewAndDeletionTest extends TestCase
         $this->assertSame(2, $this->log($file)->objects_deleted);
     }
 
-    public function test_deleting_one_file_of_a_sent_order_lowers_the_price(): void
+    public function test_an_order_goes_on_until_its_last_file_is_deleted(): void
     {
         $this->upload($this->url, $this->pdf(4));
-        $this->post("{$this->url}/order", ['total' => 1000])->assertSessionHasNoErrors();
+        $this->post("{$this->url}/order")->assertSessionHasNoErrors();
 
         $this->delete($this->address($this->latestFile()));
-        $this->assertSame([PrintOrderStatus::Pending, 200], [$this->order()->status, $this->order()->total_minor]);
+        $this->assertSame(PrintOrderStatus::Pending, $this->order()->status);
 
         $first = $this->platformWide(fn () => PrintFile::query()->oldest('id')->firstOrFail());
         $this->delete($this->address($first));
@@ -138,7 +138,7 @@ class PreviewAndDeletionTest extends TestCase
 
     public function test_a_file_can_be_deleted_during_printing_with_an_honest_message(): void
     {
-        $this->post("{$this->url}/order", ['total' => 200]);
+        $this->post("{$this->url}/order");
         $this->platformWide(fn () => $this->order()->forceFill(['status' => PrintOrderStatus::Printing])->save());
         $file = $this->latestFile();
 
@@ -146,12 +146,12 @@ class PreviewAndDeletionTest extends TestCase
             ->assertSessionHas('notice', 'File deleted. Printing had already started, so ask the shop for any paper copies.');
 
         $this->assertErased($file);
-        $this->assertSame(PrintOrderStatus::Printing, $this->order()->status);
+        $this->assertSame(PrintOrderStatus::Deleted, $this->order()->status);
     }
 
     public function test_the_sweep_deletes_unprinted_files_on_time_and_not_before(): void
     {
-        $this->post("{$this->url}/order", ['total' => 200]);
+        $this->post("{$this->url}/order");
         $file = $this->latestFile();
 
         $this->travel(29)->minutes();

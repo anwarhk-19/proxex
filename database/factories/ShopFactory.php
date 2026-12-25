@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Enums\ShopStatus;
 use App\Models\Shop;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -16,19 +15,8 @@ class ShopFactory extends Factory
         return [
             'owner_id' => User::factory(),
             'name' => fake()->company(),
-            'slug' => fake()->unique()->slug(3),
-            'email' => fake()->companyEmail(),
-            'city' => fake()->city(),
-            'country' => 'IN',
-            'timezone' => 'Asia/Kolkata',
-            'currency' => 'INR',
-            'status' => ShopStatus::Active,
-            'activated_at' => now(),
+            'phone' => '+91 98450 12345',
+            'address' => fake()->city(),
         ];
-    }
-
-    public function suspended(): static
-    {
-        return $this->state(['status' => ShopStatus::Suspended, 'suspended_at' => now()]);
     }
 }

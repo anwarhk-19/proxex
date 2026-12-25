@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
-/** Append-only. Write through App\Support\AuditLogger. Platform events have no shop. */
+/** Append-only. Write through App\Support\AuditLogger. System events have no shop. */
 class AuditLog extends Model
 {
     use HasPublicId;

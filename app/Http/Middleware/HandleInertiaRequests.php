@@ -3,7 +3,6 @@
 namespace App\Http\Middleware;
 
 use App\Documents\DeletionMonitor;
-use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -22,11 +21,11 @@ class HandleInertiaRequests extends Middleware
                 $user = $request->hasSession() ? $request->user() : null;
 
                 return $user instanceof User
-                    ? ['name' => $user->name, 'email' => $user->email, 'role' => $user->role->value]
+                    ? ['email' => $user->email]
                     : null;
             },
-            // Files that should be gone and are not. Only the Master Admin sees it.
-            'deletionProblems' => fn (): ?int => $request->hasSession() && $request->user()?->role === UserRole::MasterAdmin
+            // Files that should be gone and are not. Only the shop sees it.
+            'deletionProblems' => fn (): ?int => $request->hasSession() && $request->user() !== null
                 ? app(DeletionMonitor::class)->troubledCount() : null,
             'notice' => fn () => $request->hasSession() ? $request->session()->get('notice') : null,
         ];

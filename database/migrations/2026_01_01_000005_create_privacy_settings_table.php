@@ -9,13 +9,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // One platform-wide row. There are intentionally no columns for shop downloads,
+        // One row. There are intentionally no columns for shop downloads,
         // shop deletion or customer deletion: those rules are fixed and cannot be switched.
         Schema::create('privacy_settings', function (Blueprint $table) {
             $table->unsignedTinyInteger('id')->primary();
             $table->unsignedTinyInteger('after_print_minutes');
             $table->unsignedTinyInteger('unprinted_minutes');
-            $table->foreignId('updated_by')->nullable()->constrained('users')->restrictOnDelete();
             $table->timestamps();
         });
 

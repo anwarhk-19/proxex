@@ -5,8 +5,7 @@ import type { CustomerOrder } from '@/types';
 const props = defineProps<{ status: CustomerOrder['status'] }>();
 
 const style = () => {
-    if (['pending', 'accepted', 'printing'].includes(props.status)) return 'bg-brand-wash text-brand-deep';
-    if (props.status === 'failed') return 'bg-danger-wash text-danger';
+    if (['pending', 'printing'].includes(props.status)) return 'bg-brand-wash text-brand-deep';
     return 'bg-wash text-ink-soft';
 };
 </script>

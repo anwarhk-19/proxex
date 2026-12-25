@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\EmployeePermission;
 use App\Enums\UnprintedExpiry;
 use App\Models\PrivacySetting;
 use Carbon\CarbonImmutable;
@@ -65,17 +64,10 @@ class PrivacyPolicyTest extends TestCase
         $this->assertFalse(PrivacySetting::SHOP_CAN_DOWNLOAD);
         $this->assertFalse(PrivacySetting::SHOP_CAN_DELETE);
 
-        foreach (['privacy_settings', 'print_settings', 'shops'] as $table) {
+        foreach (['privacy_settings', 'shops'] as $table) {
             foreach (Schema::getColumnListing($table) as $column) {
                 $this->assertDoesNotMatchRegularExpression('/download|can_delete|allow_delete/', $column);
             }
-        }
-    }
-
-    public function test_no_employee_permission_covers_downloads_deletion_or_retention(): void
-    {
-        foreach (EmployeePermission::cases() as $permission) {
-            $this->assertDoesNotMatchRegularExpression('/download|delete|retention|privacy|file|document/', $permission->value);
         }
     }
 }

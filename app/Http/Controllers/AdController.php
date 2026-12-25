@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Ads\AdCounter;
 use App\Enums\AdKind;
 use App\Models\Ad;
-use App\Models\PlatformSetting;
+use App\Models\AdSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
@@ -59,7 +59,7 @@ class AdController
     /** Lists who may sell ads here. Networks read it at this fixed address. */
     public function sellers(): Response
     {
-        $settings = PlatformSetting::current();
+        $settings = AdSetting::current();
         $lines = array_filter([
             $settings->google_publisher === null ? null : 'google.com, '.str_replace('ca-', '', $settings->google_publisher).', DIRECT, f08c47fec0942fa0',
             $settings->ads_txt,

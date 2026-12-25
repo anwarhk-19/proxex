@@ -40,7 +40,6 @@ class AuditLogger
         $log->forceFill([
             'shop_id' => $shop?->id,
             'actor_id' => $actor?->id,
-            'actor_role' => $actor === null ? 'system' : $actor->role->value,
             'action' => $action,
             'subject_type' => $subject === null ? null : class_basename($subject),
             'subject_public_id' => $subject?->getAttribute('public_id'),

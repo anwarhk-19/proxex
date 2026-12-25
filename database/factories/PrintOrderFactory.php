@@ -18,7 +18,6 @@ class PrintOrderFactory extends Factory
             'shop_id' => Shop::factory(),
             'session_reference' => SecureToken::reference('CS'),
             'status' => PrintOrderStatus::Pending,
-            'currency' => 'INR',
             'submitted_at' => now(),
         ];
     }

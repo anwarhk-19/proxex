@@ -13,10 +13,7 @@ return new class extends Migration
             $table->ulid('public_id')->unique();
             $table->string('name');
             $table->string('email')->unique();
-            $table->string('phone', 20)->nullable();
             $table->string('password');
-            $table->enum('role', ['master_admin', 'shop_owner', 'shop_employee'])->index();
-            $table->enum('status', ['active', 'suspended'])->default('active');
             $table->timestamp('email_verified_at')->nullable();
             $table->timestamp('last_login_at')->nullable();
             $table->rememberToken();

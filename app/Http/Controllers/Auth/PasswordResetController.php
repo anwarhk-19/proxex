@@ -31,13 +31,12 @@ class PasswordResetController
         return Inertia::render('Auth/SetPassword', [
             'token' => $token,
             'email' => $request->string('email')->toString(),
-            'invitation' => false,
         ]);
     }
 
     public function update(Request $request, SetPasswordFromLink $setPassword): RedirectResponse
     {
-        $setPassword->handle($request, 'users', 'auth.password_reset');
+        $setPassword->handle($request);
 
         return redirect()->route('login')->with('notice', 'Your password has been changed. Sign in to continue.');
     }

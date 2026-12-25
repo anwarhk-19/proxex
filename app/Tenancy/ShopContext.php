@@ -48,7 +48,7 @@ class ShopContext
     }
 
     /**
-     * Run a callback across every shop. Only for Master Admin features,
+     * Run a callback across every shop. Only for
      * system jobs, and resolving which shop a token or login belongs to.
      *
      * @template T

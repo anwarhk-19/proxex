@@ -13,8 +13,8 @@ const page = usePage<SharedProps>();
                     <img src="/favicon.svg" alt="" class="size-7" />
                     {{ page.props.appName }}
                 </Link>
-                <Link :href="page.props.user ? '/dashboard' : '/login'" class="font-medium text-ink-soft transition-colors hover:text-ink">
-                    {{ page.props.user ? 'Dashboard' : 'Shop sign in' }}
+                <Link :href="page.props.user ? '/orders' : '/login'" class="font-medium text-ink-soft transition-colors hover:text-ink">
+                    {{ page.props.user ? 'Orders' : 'Shop sign in' }}
                 </Link>
             </div>
         </header>

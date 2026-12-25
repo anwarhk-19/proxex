@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Auth;
 
-use App\Enums\UserStatus;
 use App\Models\AuditLog;
 use App\Models\Shop;
 use App\Models\User;
@@ -14,19 +13,18 @@ class LoginTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_each_role_lands_in_the_right_place(): void
+    public function test_signing_in_opens_the_orders_and_signing_out_closes_them(): void
     {
-        $admin = User::factory()->masterAdmin()->create();
-        $shop = Shop::factory()->create();
+        $owner = Shop::factory()->create()->owner;
 
-        $this->post('/login', ['email' => $admin->email, 'password' => 'password'])->assertRedirect('/dashboard');
-        $this->get('/dashboard')->assertRedirect('/admin');
+        $this->get('/orders')->assertRedirect('/login');
+        $this->post('/login', ['email' => $owner->email, 'password' => 'password'])->assertRedirect('/orders');
+        $this->get('/orders')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertNotNull($owner->fresh()?->last_login_at);
+
         $this->post('/logout')->assertRedirect('/login');
         $this->assertGuest();
-
-        $this->post('/login', ['email' => $shop->owner->email, 'password' => 'password']);
-        $this->get('/dashboard')->assertRedirect("/shops/{$shop->public_id}");
-        $this->assertNotNull($shop->owner->fresh()?->last_login_at);
+        $this->get('/orders')->assertRedirect('/login');
     }
 
     public function test_the_session_id_changes_on_sign_in(): void
@@ -68,58 +66,25 @@ class LoginTest extends TestCase
         $this->assertGuest();
 
         $this->travel(61)->seconds();
-        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/dashboard');
-    }
-
-    public function test_suspension_is_only_revealed_with_the_right_password(): void
-    {
-        $user = User::factory()->create(['status' => UserStatus::Suspended]);
-
-        $this->post('/login', ['email' => $user->email, 'password' => 'wrong'])->assertSessionHasErrors(['email' => __('auth.failed')]);
-        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors(['email' => __('auth.suspended')]);
-        $this->assertGuest();
-    }
-
-    public function test_suspending_an_account_ends_its_session(): void
-    {
-        $user = User::factory()->masterAdmin()->create();
-        $this->actingAs($user)->get('/admin')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
-
-        $user->forceFill(['status' => UserStatus::Suspended])->save();
-
-        $this->get('/admin')->assertRedirect('/login');
-        $this->assertGuest();
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/orders');
     }
 
     public function test_changing_the_password_needs_the_current_one_and_ends_other_sessions(): void
     {
-        $user = User::factory()->create();
+        $user = Shop::factory()->create()->owner;
         $this->post('/login', ['email' => $user->email, 'password' => 'password']);
-        $this->get('/account')->assertOk();
+        $this->get('/settings')->assertOk();
         $new = ['password' => 'a much longer secret', 'password_confirmation' => 'a much longer secret'];
 
-        $this->put('/account/password', ['current_password' => 'wrong', ...$new])->assertSessionHasErrors('current_password');
-        $this->put('/account/password', ['current_password' => 'password', 'password' => 'short', 'password_confirmation' => 'short'])
+        $this->put('/settings/password', ['current_password' => 'wrong', ...$new])->assertSessionHasErrors('current_password');
+        $this->put('/settings/password', ['current_password' => 'password', 'password' => 'short', 'password_confirmation' => 'short'])
             ->assertSessionHasErrors('password');
-        $this->put('/account/password', ['current_password' => 'password', ...$new])->assertSessionHasNoErrors();
-        $this->get('/account')->assertOk();
+        $this->put('/settings/password', ['current_password' => 'password', ...$new])->assertSessionHasNoErrors();
+        $this->get('/settings')->assertOk();
 
         // The same change made from another device leaves this session with an old hash.
         $user->fresh()?->forceFill(['password' => Hash::make('changed on another device')])->save();
         $this->app['auth']->forgetGuards();
-        $this->get('/account')->assertRedirect('/login');
-    }
-
-    public function test_an_account_page_cannot_change_role_status_or_email(): void
-    {
-        $user = User::factory()->employee()->create(['email' => 'me@example.com']);
-
-        $this->actingAs($user)->put('/account', [
-            'name' => 'New name', 'email' => 'other@example.com', 'role' => 'master_admin', 'status' => 'suspended',
-        ])->assertSessionHasNoErrors();
-
-        $this->assertDatabaseHas('users', [
-            'id' => $user->id, 'name' => 'New name', 'email' => 'me@example.com', 'role' => 'shop_employee', 'status' => 'active',
-        ]);
+        $this->get('/settings')->assertRedirect('/login');
     }
 }

@@ -12,7 +12,7 @@ use App\Tenancy\ShopContext;
  * What signed-in users may do with a customer's document.
  *
  * Downloading, deleting and extending retention are refused for everyone,
- * the Master Admin included. Do not add conditions to them: only customers
+ * with no exceptions. Do not add conditions to them: only customers
  * (through their own session) and the deletion engine remove files.
  */
 class PrintFilePolicy

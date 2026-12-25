@@ -17,11 +17,8 @@ use App\Models\PrintFile;
 use App\Models\PrintOrder;
 use App\Models\PrintOrderItem;
 use App\Models\PrintSession;
-use App\Models\PrintSetting;
 use App\Models\Shop;
 use App\Ordering\PageSelection;
-use App\Ordering\PriceCalculator;
-use App\Ordering\ShopAvailability;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +34,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** A customer's own files. EnterPrintSession has already proved whose they are. */
 class FileController
 {
-    public function store(Request $request, PrintSession $printSession, AddDocument $add, ShopAvailability $availability): Response
+    public function store(Request $request, PrintSession $printSession, AddDocument $add): Response
     {
         $maxKilobytes = intdiv((int) config('proxex.uploads.max_file_bytes'), 1024);
         $tooLarge = 'This file is too large. The limit is '.intdiv($maxKilobytes, 1024).' MB.';
@@ -50,8 +47,8 @@ class FileController
         /** @var Shop $shop */
         $shop = $printSession->shop;
 
-        if (! $availability->isOpen($shop, $printSession->branch_id)) {
-            throw ValidationException::withMessages(['file' => 'This shop is not taking orders right now.']);
+        if (! $shop->accepts_files) {
+            throw ValidationException::withMessages(['file' => 'This shop is not taking files right now.']);
         }
 
         try {
@@ -63,10 +60,10 @@ class FileController
         return response()->noContent();
     }
 
-    public function update(Request $request, PrintSession $printSession, PrintFile $file, PriceCalculator $prices): Response
+    public function update(Request $request, PrintSession $printSession, PrintFile $file): Response
     {
         abort_unless($file->isAccessible(), 410);
-        $maxCopies = PrintSetting::query()->firstOrFail()->max_copies;
+        $maxCopies = (int) config('proxex.max_copies');
         $data = $request->validate([
             'paper_size' => ['required', Rule::enum(PaperSize::class)],
             'color_mode' => ['required', Rule::enum(ColorMode::class)],
@@ -74,7 +71,7 @@ class FileController
             'sides' => ['required', Rule::enum(Sides::class)],
             'copies' => ['required', 'integer', 'min:1', "max:{$maxCopies}"],
             'page_selection' => ['nullable', 'string', 'max:200'],
-        ], ['copies.max' => "This shop prints up to {$maxCopies} copies per file."]);
+        ], ['copies.max' => "You can order up to {$maxCopies} copies of a file."]);
 
         try {
             $pages = PageSelection::parse($data['page_selection'] ?? null, $file->page_count);
@@ -82,16 +79,14 @@ class FileController
             throw ValidationException::withMessages(['page_selection' => $e->getMessage()]);
         }
 
-        DB::transaction(function () use ($file, $data, $pages, $prices): void {
+        DB::transaction(function () use ($file, $data, $pages): void {
             $order = PrintOrder::query()->lockForUpdate()->findOrFail($file->print_order_id);
             abort_if($order->status !== PrintOrderStatus::Uploaded, 409);
 
             $item = PrintOrderItem::query()->where('print_file_id', $file->id)->firstOrFail();
             $item->fill([...$data, 'page_selection' => $pages->toText()]);
             $item->pages_to_print = $pages->count();
-            $prices->priceItem($item);
             $item->save();
-            $prices->updateTotals($order);
         });
 
         return response()->noContent();

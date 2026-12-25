@@ -1,28 +1,26 @@
 # Architecture
 
-One Laravel 12 application serves the customer pages, the shop dashboard and the Master Admin area through Inertia and Vue 3. MySQL holds business records, Redis holds sessions, cache and queues, and a private disk holds documents while they exist.
+One Laravel 12 application serves the customer pages and the shop's pages through Inertia and Vue 3. MySQL holds business records, Redis holds sessions, cache and queues, and a private disk holds documents while they exist.
 
 ## Shop isolation
 
-There are three layers. Each one is tested.
+The app runs one shop, but every record still belongs to a shop and every query is limited to it. That keeps a mistake from exposing files. There are three layers. Each one is tested.
 
 1. **Context.** `ShopContext` holds the shop being served. It is reset between requests and between queued jobs.
 2. **Models.** `BelongsToShop` limits every read to the current shop and refuses writes to another. With no context it throws, so forgetting it causes an error and never a leak.
 3. **Database.** Links between shop-owned tables use composite `(shop_id, id)` foreign keys. MySQL rejects an order that points at another shop's file even when a query bypasses the models.
 
-`ShopContext::runPlatformWide()` lifts the limit. Use it only for Master Admin features, system jobs, and finding out which shop a token or login belongs to.
+`ShopContext::runPlatformWide()` lifts the limit. Use it only for system jobs and for finding out which shop a token or login belongs to.
 
 Context decides *which shop*; it does not decide *who may act*. Every controller still needs an authorization check.
 
 ## Who may act
 
-- `ShopMembership` is the only place that decides what a user may do in a shop. It reads the database on every check, so removing an employee or suspending an account works from their next request.
-- Shop pages use the `shop` middleware (`EnterShop`). It opens the shop for members, before any other model in the URL is looked up. Everyone else gets a 404, the Master Admin included.
-- For a permission, use `$user->can('pricing.manage', $shop)`. For orders and files, use their policies.
-- The Master Admin opens a shop's settings through `/admin/shops/{shop}` (`EnterShopAsAdmin`). That gives no access to orders or documents, because their policies require shop membership.
+- One account owns the shop (`shops.owner_id`). `php artisan proxex:setup` creates it, and no web page can.
+- The `shop` middleware (`EnterShop`) opens the signed-in person's own shop before any order or file in the URL is looked up. The URL never names a shop.
+- Orders and files are checked again by their policies.
 - `PrintFilePolicy` refuses download, delete and retention changes for every user, with no conditions.
-- Changing a password signs out all other sessions. Emailed links work once, and setting a password cancels any other link.
-- `permissions` in the page data only decides what to show. The server checks again on every request.
+- Changing a password signs out all other sessions. Password reset links work once.
 
 ## Customer sessions
 
@@ -46,25 +44,15 @@ Access does not wait for any of this: `PrintFile::isAccessible()` compares the d
 | `proxex:verify-deletions` | Every 10 minutes | Removes documents on the disk that no row knows |
 | `proxex:prune-metadata` | Hourly | Removes blanked rows and ended sessions after 24 hours |
 
-`DeletionMonitor` decides what counts as a problem, for the alert email, the admin page and `/up/deletions`.
+`DeletionMonitor` decides what counts as a problem, for the alert email, the warning on the shop's pages and `/up/deletions`.
 
 ## Printing an order
 
-`pending`, `accepted` or `failed` → `StartPrinting` → `printing` → `RecordPrintResult` → `completed` or `failed`. Both actions lock the order, so two people cannot start or finish it twice. Each attempt is a `print_jobs` row. `resources/js/printing.ts` draws the pages and opens the dialog.
+`pending` → `printing` → `completed`. `PrintOrders` makes every change and locks the order first, so nothing can happen twice. Printing again before confirming is allowed and never extends a deadline. `resources/js/printing.ts` draws the pages and opens the dialog.
 
-`RecordPrintResult` is the only code that changes a deadline after an order is sent, and it can only bring it forward.
+`PrintOrders::finish()` is the only code that changes a deadline after an order is sent, and it can only bring it forward.
 
-## Live updates
-
-`PrintOrder` announces `OrderChanged` whenever its status or total changes, and `DocumentEraser` does when a file is gone. It is sent through the queue after the database commit, so Reverb can never make an order fail.
-
-| Channel | Who may listen |
-|---|---|
-| `shop.{id}` | Owner, and employees not limited to a branch |
-| `shop.{id}.branch.{id}` | The same people, and that branch's employees |
-| `session.{id}` | The customer holding that session's cookie |
-
-`resources/js/live.ts` listens and then refetches the page's data. It also refreshes on a timer, because messages can be lost.
+Pages fetch their own data again every few seconds (`resources/js/refresh.ts`), so there is no live server to run.
 
 ## Where data lives
 
@@ -72,8 +60,8 @@ Access does not wait for any of this: `PrintFile::isAccessible()` compares the d
 |---|---|---|
 | Document contents and every derivative | `documents` disk, one directory per file | Until the file's deadline |
 | File name, storage key, encryption key | `print_files`, name and key encrypted | Blanked on deletion |
-| Page count, copies, paper, colour, price | `print_order_items` | Permanent |
-| Order reference, status, totals | `print_orders` | Permanent |
+| Page count, copies, paper, colour | `print_order_items` | Permanent |
+| Order reference, status, times | `print_orders` | Permanent |
 | Proof of deletion | `deletion_logs` | Permanent, no file name or path |
 
 `DOCUMENTS_PATH` should point at a volume that no backup includes. Database backups can still contain encrypted file names and wrapped keys for files that existed when the backup ran, so exclude the `print_files` table's data from backups too.
@@ -84,12 +72,11 @@ Access does not wait for any of this: `PrintFile::isAccessible()` compares the d
 - Deletion cannot start until access is revoked.
 - A file cannot be marked `deleted` while its name, storage key or encryption key remains.
 - Retention can only be 1 or 2 minutes after printing, and 15, 30 or 60 minutes when unprinted. There is exactly one policy row.
-- A shop has one primary branch, one live subscription, and one active QR code (plus one per branch).
-- A payment belongs to an order or a subscription, never both. Refunds cannot exceed the amount paid.
+- An account has one shop, and a shop has one working QR code.
 
 ## Fixed privacy rules
 
-Customers can always delete their files. Shops can never download or delete them. These are constants on `PrivacySetting`, not stored settings, so nothing can switch them. `EmployeePermission` has no download, delete or retention permission, and a test fails if one is added.
+Customers can always delete their files. Shops can never download or delete them. These are constants on `PrivacySetting`, not stored settings, so nothing can switch them.
 
 ## Identifiers
 
@@ -98,14 +85,6 @@ Customers can always delete their files. Shops can never download or delete them
 - A customer session token has 256 random bits, and only its SHA-256 hash is stored.
 - Token columns compare case-sensitively. MySQL's default does not, which would weaken them.
 - References such as `PX-7KQ2M9XD` are labels for people. They never grant access.
-
-## Subscriptions and platform settings
-
-`PlanLimits` answers what a shop's subscription allows, and `ManageSubscription` makes every change to one. Both the customer pages and the shop's home page ask `ShopAvailability` whether a shop can take orders, so a paused platform, an ended subscription and a used-up order limit all work the same way.
-
-`platform_settings` holds one row. Retention is kept apart, in `privacy_settings`, with stricter rules.
-
-`PlatformStats` returns only counts and totals. Days and months follow the platform's time zone.
 
 ## Ads
 

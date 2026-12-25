@@ -6,6 +6,7 @@ use App\Documents\DocumentEraser;
 use App\Documents\DocumentInspector;
 use App\Documents\DocumentVault;
 use App\Documents\RejectedDocument;
+use App\Enums\ColorMode;
 use App\Enums\DeletionTrigger;
 use App\Enums\Orientation;
 use App\Enums\PaperSize;
@@ -16,12 +17,10 @@ use App\Jobs\EraseDocument;
 use App\Models\PrintFile;
 use App\Models\PrintOrder;
 use App\Models\PrintOrderItem;
-use App\Models\PrintPrice;
 use App\Models\PrintSession;
 use App\Models\PrivacySetting;
 use App\Models\Shop;
 use App\Ordering\CustomerSessions;
-use App\Ordering\PriceCalculator;
 use App\Tenancy\ShopContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +34,6 @@ class AddDocument
         private readonly DocumentInspector $inspector,
         private readonly DocumentVault $vault,
         private readonly DocumentEraser $eraser,
-        private readonly PriceCalculator $prices,
         private readonly CustomerSessions $sessions,
         private readonly ShopContext $context,
     ) {}
@@ -113,11 +111,9 @@ class AddDocument
             $order = new PrintOrder;
             $order->forceFill([
                 'shop_id' => $shop->id,
-                'branch_id' => $session->branch_id,
                 'print_session_id' => $session->id,
                 'session_reference' => $session->reference,
                 'status' => PrintOrderStatus::Uploaded,
-                'currency' => $shop->currency,
             ])->save();
         }
 
@@ -146,13 +142,6 @@ class AddDocument
 
     private function addItem(PrintOrder $order, PrintFile $file, Orientation $orientation): void
     {
-        // Start from the simplest thing the shop offers.
-        $price = PrintPrice::query()->where('is_available', true)
-            ->orderByRaw('paper_size = ? desc', [PaperSize::A4->value])
-            ->orderByRaw('sides = ? desc', [Sides::Single->value])
-            ->orderBy('price_per_page_minor')
-            ->first() ?? throw new RejectedDocument('This shop is not taking orders right now.');
-
         $item = new PrintOrderItem;
         $item->forceFill([
             'shop_id' => $order->shop_id,
@@ -163,14 +152,11 @@ class AddDocument
             'page_count' => $file->page_count,
             'pages_to_print' => $file->page_count,
             'copies' => 1,
-            'paper_size' => $price->paper_size,
-            'color_mode' => $price->color_mode,
-            'sides' => $price->sides,
+            'paper_size' => PaperSize::A4,
+            'color_mode' => ColorMode::Bw,
+            'sides' => Sides::Single,
             'orientation' => $orientation,
-        ]);
-        $this->prices->priceItem($item);
-        $item->save();
-        $this->prices->updateTotals($order);
+        ])->save();
     }
 
     /** For display only. It is never used as a path. */

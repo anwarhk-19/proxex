@@ -42,8 +42,6 @@ class PrintOrderItem extends Model
             'page_count' => 'integer',
             'pages_to_print' => 'integer',
             'copies' => 'integer',
-            'unit_price_minor' => 'integer',
-            'amount_minor' => 'integer',
         ];
     }
 

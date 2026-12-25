@@ -2,23 +2,16 @@
 
 namespace Tests\Feature\Database;
 
-use App\Enums\PaymentStatus;
+use App\Actions\IssueQrCode;
 use App\Enums\PrintFileStatus;
 use App\Enums\QrCodeStatus;
-use App\Enums\SubscriptionStatus;
 use App\Models\DeletionLog;
-use App\Models\Payment;
-use App\Models\PaymentRefund;
 use App\Models\PrintFile;
-use App\Models\PrintJob;
 use App\Models\PrintOrder;
 use App\Models\PrintSession;
 use App\Models\QrCode;
 use App\Models\Shop;
-use App\Models\ShopBranch;
-use App\Models\Subscription;
 use App\Models\User;
-use App\Tenancy\ShopContext;
 use BackedEnum;
 use Closure;
 use Database\Seeders\DatabaseSeeder;
@@ -49,9 +42,8 @@ class SchemaRulesTest extends TestCase
     public function test_all_required_tables_exist(): void
     {
         foreach ([
-            'users', 'shops', 'shop_branches', 'shop_employees', 'printers', 'qr_codes',
-            'print_sessions', 'print_orders', 'print_files', 'print_settings', 'print_jobs',
-            'payments', 'subscriptions', 'privacy_settings', 'deletion_logs', 'audit_logs', 'notifications',
+            'users', 'shops', 'qr_codes', 'print_sessions', 'print_orders', 'print_order_items', 'print_files',
+            'privacy_settings', 'deletion_logs', 'deletion_health', 'audit_logs', 'ads', 'ad_settings',
         ] as $table) {
             $this->assertTrue(Schema::hasTable($table), "Table {$table} is missing.");
         }
@@ -78,12 +70,12 @@ class SchemaRulesTest extends TestCase
             }
         }
 
-        $this->assertGreaterThanOrEqual(20, $checked);
+        $this->assertGreaterThanOrEqual(10, $checked);
     }
 
     public function test_permanent_records_have_no_column_for_file_names_or_paths(): void
     {
-        foreach (['print_orders', 'print_order_items', 'print_jobs', 'deletion_logs', 'payments'] as $table) {
+        foreach (['print_orders', 'print_order_items', 'deletion_logs'] as $table) {
             foreach (Schema::getColumnListing($table) as $column) {
                 $this->assertDoesNotMatchRegularExpression('/file_?name|original|path|storage|token|customer/', $column, $table);
             }
@@ -156,29 +148,7 @@ class SchemaRulesTest extends TestCase
             QrCode::factory()->for($shop)->create();
         });
 
-        $this->assertRejected(fn () => QrCode::factory()->for($shop)->create(['status' => QrCodeStatus::Active]), 'active_slot');
-    }
-
-    public function test_a_shop_has_one_primary_branch_and_one_live_subscription(): void
-    {
-        $shop = Shop::factory()->create();
-        $this->platformWide(function () use ($shop) {
-            ShopBranch::factory()->for($shop)->create(['is_primary' => true]);
-            Subscription::factory()->for($shop)->create(['status' => SubscriptionStatus::Expired]);
-            Subscription::factory()->for($shop)->create();
-        });
-
-        $this->assertRejected(fn () => ShopBranch::factory()->for($shop)->create(['is_primary' => true]), 'primary_marker');
-        $this->assertRejected(fn () => Subscription::factory()->for($shop)->create(), 'live_marker');
-    }
-
-    public function test_payments_have_one_purpose_and_refunds_stay_within_the_amount(): void
-    {
-        $this->assertRejected(fn () => Payment::factory()->create(['print_order_id' => null]), 'payments_one_purpose');
-        $this->assertRejected(
-            fn () => Payment::factory()->create(['amount_minor' => 100, 'refunded_minor' => 101, 'status' => PaymentStatus::Refunded]),
-            'payments_refund_within_amount',
-        );
+        $this->assertRejected(fn () => QrCode::factory()->for($shop)->create(['status' => QrCodeStatus::Active]), 'active_marker');
     }
 
     public function test_a_deletion_is_only_verified_with_a_verification_time(): void
@@ -200,8 +170,6 @@ class SchemaRulesTest extends TestCase
     public function test_the_remaining_factories_produce_valid_rows(): void
     {
         $this->platformWide(function () {
-            $this->assertModelExists(PrintJob::factory()->create());
-            $this->assertModelExists(PaymentRefund::factory()->create());
             $this->assertMatchesRegularExpression('/^PX-[2-9A-Z]{8}$/', PrintOrder::factory()->create()->reference);
         });
     }
@@ -209,10 +177,10 @@ class SchemaRulesTest extends TestCase
     public function test_demo_data_seeds_here_but_not_in_production(): void
     {
         $this->seed();
-        $this->assertDatabaseCount('print_prices', 12);
+        $this->assertDatabaseCount('qr_codes', 1);
 
         app()->detectEnvironment(fn () => 'production');
         $this->expectException(\RuntimeException::class);
-        app(DatabaseSeeder::class)->run(app(ShopContext::class));
+        app(DatabaseSeeder::class)->run(app(IssueQrCode::class));
     }
 }

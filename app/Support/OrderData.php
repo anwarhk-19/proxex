@@ -8,11 +8,11 @@ use App\Models\PrintFile;
 use App\Models\PrintOrder;
 use App\Models\PrintOrderItem;
 
-/** An order as the customer's page and the shop's page show it. Load `items.file` and `payments` first. */
+/** An order as the customer's page and the shop's page show it. Load `items.file` first. */
 class OrderData
 {
     /**
-     * Load `branch` too. After cancelling, staff can no longer open the files or see their names.
+     * After cancelling, the shop can no longer open the files or see their names.
      *
      * @return array<string, mixed>
      */
@@ -21,8 +21,6 @@ class OrderData
         return [
             'id' => $order->public_id,
             ...self::present($order, withFiles: $order->status !== PrintOrderStatus::Cancelled),
-            'branch' => $order->branch?->name,
-            'sessionReference' => $order->session_reference,
             'submittedAt' => $order->submitted_at?->toIso8601String(),
         ];
     }
@@ -35,12 +33,6 @@ class OrderData
         return [
             'reference' => $order->reference,
             'status' => $order->status->value,
-            'subtotal' => $order->subtotal_minor,
-            'fee' => $order->service_fee_minor,
-            'tax' => $order->tax_minor,
-            'total' => $order->total_minor,
-            'payment' => $order->paymentState(),
-            'isPayable' => $order->isPayable(),
             'deadline' => $files->min('expires_at')?->toIso8601String(),
             'items' => $order->items->map(function (PrintOrderItem $item) use ($withFiles): array {
                 $file = $withFiles && $item->file?->isAccessible() ? $item->file : null;
@@ -55,7 +47,6 @@ class OrderData
                     'format' => $item->format->value,
                     'pageCount' => $item->page_count,
                     'expiresAt' => $file?->expires_at->toIso8601String(),
-                    'amount' => $item->amount_minor,
                     'options' => [
                         'paper_size' => $item->paper_size->value,
                         'color_mode' => $item->color_mode->value,

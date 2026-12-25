@@ -7,7 +7,6 @@ use App\Documents\DocumentEraser;
 use App\Documents\DocumentVault;
 use App\Enums\DeletionTrigger;
 use App\Enums\PrintFileStatus;
-use App\Enums\UserStatus;
 use App\Jobs\EraseDocument;
 use App\Models\DeletionHealth;
 use App\Models\DeletionLog;
@@ -15,7 +14,6 @@ use App\Models\PrintFile;
 use App\Models\PrintOrderItem;
 use App\Models\PrintSession;
 use App\Models\PrivacySetting;
-use App\Models\User;
 use App\Notifications\DeletionProblem;
 use App\Tenancy\ShopContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -44,16 +42,16 @@ class DeletionEngineTest extends TestCase
     private function sendOrder(): PrintFile
     {
         $this->upload($this->url);
-        $this->post("{$this->url}/order", ['total' => 200])->assertSessionHasNoErrors();
+        $this->post("{$this->url}/order")->assertSessionHasNoErrors();
 
         return $this->latestFile();
     }
 
     private function printOrder(): void
     {
-        $address = "/shops/{$this->shop->public_id}/orders/{$this->order()->public_id}/print";
-        $this->actingAs($this->shop->owner)->post($address)->assertSessionHasNoErrors();
-        $this->post("{$address}/result", ['printed' => true])->assertSessionHasNoErrors();
+        $address = "/orders/{$this->order()->public_id}";
+        $this->actingAs($this->shop->owner)->post("{$address}/print")->assertSessionHasNoErrors();
+        $this->post("{$address}/printed")->assertSessionHasNoErrors();
     }
 
     private function log(PrintFile $file): DeletionLog
@@ -123,7 +121,7 @@ class DeletionEngineTest extends TestCase
 
     public function test_a_broken_queue_stops_neither_uploads_nor_deletions(): void
     {
-        config(['queue.default' => 'redis', 'database.redis.default.port' => 1, 'broadcasting.default' => 'reverb']);
+        config(['queue.default' => 'redis', 'database.redis.default.port' => 1]);
         app('redis')->purge('default');
 
         $file = $this->sendOrder();
@@ -153,10 +151,10 @@ class DeletionEngineTest extends TestCase
         $this->assertSame('verified', $this->log($file)->status->value);
     }
 
-    public function test_repeated_failures_alert_every_active_master_admin_once_an_hour(): void
+    public function test_repeated_failures_alert_the_shop_once_an_hour(): void
     {
         Notification::fake();
-        [$admin, $disabled] = [User::factory()->masterAdmin()->create(), User::factory()->masterAdmin()->create(['status' => UserStatus::Suspended])];
+        $owner = $this->shop->owner;
         $file = $this->sendOrder();
         $this->travelTo($file->expires_at);
         $this->breakTheDisk();
@@ -171,15 +169,14 @@ class DeletionEngineTest extends TestCase
         $attempt();
         app(DeletionMonitor::class)->alert();
         app(DeletionMonitor::class)->alert();
-        Notification::assertSentToTimes($admin, DeletionProblem::class, 1);
-        Notification::assertNotSentTo([$disabled, $this->shop->owner], DeletionProblem::class);
+        Notification::assertSentToTimes($owner, DeletionProblem::class, 1);
         $this->assertNotNull($this->log($file)->alerted_at);
         // The address of the file on the disk stays out of the record and the email.
         $this->assertSame('RuntimeException', $this->log($file)->error_code);
 
         $this->travel(61)->minutes();
         $this->artisan('proxex:erase-expired');
-        Notification::assertSentToTimes($admin, DeletionProblem::class, 2);
+        Notification::assertSentToTimes($owner, DeletionProblem::class, 2);
 
         $this->app->instance(DocumentVault::class, new DocumentVault);
         $this->artisan('proxex:erase-expired');
@@ -232,7 +229,7 @@ class DeletionEngineTest extends TestCase
         $this->assertDatabaseHas('print_orders', ['id' => $order->id, 'print_session_id' => null, 'session_reference' => $order->session_reference]);
         $this->assertNull($this->platformWide(fn () => PrintOrderItem::query()->sole()->print_file_id));
         $this->assertSame('verified', $this->log($file)->status->value);
-        $this->actingAs($this->shop->owner)->get("/shops/{$this->shop->public_id}/orders/{$order->public_id}")
+        $this->actingAs($this->shop->owner)->get("/orders/{$order->public_id}")
             ->assertInertia(fn ($page) => $page->where('order.items.0.isErased', true));
     }
 

@@ -4,8 +4,6 @@ namespace App\Documents;
 
 use App\Enums\DeletionStatus;
 use App\Enums\PrintFileStatus;
-use App\Enums\UserRole;
-use App\Enums\UserStatus;
 use App\Models\DeletionHealth;
 use App\Models\DeletionLog;
 use App\Models\PrintFile;
@@ -17,7 +15,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
 
-/** Notices when documents are not being deleted, and tells the Master Admins. */
+/** Notices when documents are not being deleted, and tells the shop. */
 class DeletionMonitor
 {
     /** One failure is retried within seconds. This many in a row needs a person. */
@@ -70,7 +68,7 @@ class DeletionMonitor
         return $this->isSweeping() && ! $this->queueIsStalled() && $this->troubledCount() === 0;
     }
 
-    /** Emails every Master Admin, and again each hour until the problem is solved. */
+    /** Emails the shop, and again each hour until the problem is solved. */
     public function alert(): void
     {
         $count = $this->troubledCount();
@@ -89,11 +87,11 @@ class DeletionMonitor
             return;
         }
 
-        $admins = User::query()->where('role', UserRole::MasterAdmin)->where('status', UserStatus::Active)->get();
+        $people = User::query()->get();
 
         try {
             // Not through the queue, which may be what is broken.
-            Notification::sendNow($admins, new DeletionProblem($count, $stalled));
+            Notification::sendNow($people, new DeletionProblem($count, $stalled));
         } catch (Throwable $e) {
             Log::critical('The alert about failed deletions could not be sent.', ['error' => class_basename($e)]);
 

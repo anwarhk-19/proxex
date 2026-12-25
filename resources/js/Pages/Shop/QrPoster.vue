@@ -3,7 +3,7 @@ import BaseButton from '@/Components/BaseButton.vue';
 import type { ShopCard } from '@/types';
 import { Head } from '@inertiajs/vue3';
 
-defineProps<{ card: ShopCard; branch: string | null; image: string }>();
+defineProps<{ card: ShopCard; image: string }>();
 const print = () => window.print();
 </script>
 
@@ -15,12 +15,9 @@ const print = () => window.print();
             <BaseButton @click="print">Print poster</BaseButton>
         </div>
         <main
-            class="poster mx-auto flex max-w-[190mm] flex-col items-center border-t-[6mm] bg-white px-[14mm] py-[12mm] text-center print:max-w-none"
-            :style="{ borderColor: card.brandColor ?? '#1d5fe0' }"
+            class="poster mx-auto flex max-w-[190mm] flex-col items-center border-t-[6mm] border-brand bg-white px-[14mm] py-[12mm] text-center print:max-w-none"
         >
-            <img v-if="card.logo" :src="card.logo" alt="" class="mb-[6mm] h-[24mm] max-w-[80mm] object-contain" />
             <h1 class="text-[11mm] leading-tight font-semibold tracking-tight text-balance">{{ card.name }}</h1>
-            <p v-if="branch" class="mt-[1mm] text-[5mm] text-ink-soft">{{ branch }}</p>
             <p class="mt-[8mm] text-[8mm] font-medium">Scan to print</p>
             <img :src="image" alt="QR code for customers to scan" class="my-[3mm] size-[105mm]" />
             <p class="max-w-[130mm] text-[5mm] leading-snug text-ink-soft">

@@ -42,10 +42,9 @@ return new class extends Migration
         Schema::create('audit_logs', function (Blueprint $table) {
             $table->id();
             $table->ulid('public_id')->unique();
-            // Null for platform-level events.
+            // Null for system events.
             $table->foreignId('shop_id')->nullable()->constrained()->restrictOnDelete();
             $table->foreignId('actor_id')->nullable()->constrained('users')->restrictOnDelete();
-            $table->string('actor_role', 30);
             $table->string('action', 80);
             $table->string('subject_type', 60)->nullable();
             $table->ulid('subject_public_id')->nullable();
@@ -59,19 +58,10 @@ return new class extends Migration
             $table->index(['subject_type', 'subject_public_id']);
         });
 
-        Schema::create('notifications', function (Blueprint $table) {
-            $table->uuid('id')->primary();
-            $table->string('type');
-            $table->morphs('notifiable');
-            $table->json('data');
-            $table->timestamp('read_at')->nullable();
-            $table->timestamps();
-        });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('notifications');
         Schema::dropIfExists('audit_logs');
         Schema::dropIfExists('deletion_logs');
     }
