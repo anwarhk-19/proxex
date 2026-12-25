@@ -52,7 +52,7 @@ class ShopAccessTest extends TestCase
 
         foreach (Route::getRoutes() as $route) {
             if (preg_match('#^(admin|shops|dashboard|account|logout)#', $route->uri())) {
-                $url = '/'.preg_replace('/\{\w+\}/', $this->shop->public_id, $route->uri());
+                $url = '/'.preg_replace('/\{\w+\}/', $this->shop->public_id, str_replace('{format}', 'png', $route->uri()));
                 $this->call($route->methods()[0], $url)->assertRedirect('/login');
                 $checked++;
             }

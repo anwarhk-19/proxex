@@ -7,16 +7,13 @@ use App\Enums\UserStatus;
 use App\Models\Shop;
 use App\Models\ShopEmployee;
 use App\Models\User;
-use App\Notifications\AccountInvitation;
 use App\Support\AuditLogger;
-use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
 class InviteEmployee
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly SendInvitation $sendInvitation) {}
 
     /** @param array{name: string, email: string, job_title: ?string, branch_id: ?int, permissions: list<string>} $data */
     public function handle(User $actor, Shop $shop, array $data): ShopEmployee
@@ -45,16 +42,8 @@ class InviteEmployee
             return $employee->setRelation('user', $user);
         });
 
-        $this->send($employee->user, $shop);
+        $this->sendInvitation->handle($employee->user, $shop);
 
         return $employee;
-    }
-
-    public function send(User $user, Shop $shop): void
-    {
-        /** @var PasswordBroker $broker */
-        $broker = Password::broker('invitations');
-
-        $user->notify(new AccountInvitation($broker->createToken($user), $shop->name));
     }
 }

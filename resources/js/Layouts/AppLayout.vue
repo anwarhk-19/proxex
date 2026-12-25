@@ -2,8 +2,8 @@
 import NoticeBanner from '@/Components/NoticeBanner.vue';
 import type { SharedProps } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { CircleUser, House, LogOut, Users } from 'lucide-vue-next';
-import { computed } from 'vue';
+import { CircleUser, House, LogOut, QrCode, Store, Users } from 'lucide-vue-next';
+import { computed, type Component } from 'vue';
 
 defineProps<{ title: string; text?: string }>();
 const page = usePage<SharedProps>();
@@ -14,23 +14,36 @@ const place = computed(() => {
 });
 
 const links = computed(() => {
-    const { shop, permissions } = page.props;
-    const base = shop ? `/shops/${shop.id}` : null;
+    const { shop, user, permissions, isOwner } = page.props;
+    const link = (href: string, label: string, icon: Component, exact = false) => ({
+        href,
+        label,
+        icon,
+        active: exact ? page.url === href : page.url.startsWith(href),
+    });
+    const account = link('/account', 'Your account', CircleUser);
 
-    return [
-        { href: base ?? '/dashboard', label: 'Home', icon: House, active: base ? page.url === base : page.url === '/admin' },
-        ...(base && permissions?.includes('employees.manage')
-            ? [{ href: `${base}/employees`, label: 'Employees', icon: Users, active: page.url.startsWith(`${base}/employees`) }]
-            : []),
-        { href: '/account', label: 'Your account', icon: CircleUser, active: page.url.startsWith('/account') },
-    ];
+    if (shop && permissions) {
+        const base = `/shops/${shop.id}`;
+        return [
+            link(base, 'Home', House, true),
+            ...(permissions.includes('qr_codes.manage') ? [link(`${base}/qr-codes`, 'QR codes', QrCode)] : []),
+            ...(permissions.includes('employees.manage') ? [link(`${base}/employees`, 'Employees', Users)] : []),
+            ...(isOwner ? [link(`${base}/profile`, 'Shop profile', Store)] : []),
+            account,
+        ];
+    }
+    if (user?.role === 'master_admin') {
+        return [link('/admin', 'Overview', House, true), link('/admin/shops', 'Shops', Store), account];
+    }
+    return [link('/dashboard', 'Home', House, true), account];
 });
 </script>
 
 <template>
     <Head :title="title" />
     <div class="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
-        <aside class="border-b border-line bg-wash lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r lg:border-b-0">
+        <aside class="border-b border-line bg-wash print:hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r lg:border-b-0">
             <div class="flex items-center gap-2.5 px-5 pt-5 pb-3 font-semibold tracking-tight lg:pb-6">
                 <img src="/favicon.svg" alt="" class="size-7" />
                 <span class="truncate">{{ place }}</span>

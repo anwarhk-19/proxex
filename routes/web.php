@@ -5,12 +5,17 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Customer\ScanController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Shop;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('Home'))->name('home');
+
+// Printed on posters: this address must never change.
+Route::get('p/{token}', ScanController::class)
+    ->where('token', '[A-Za-z0-9_-]{22}')->middleware('throttle:scans')->name('customer.scan');
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [LoginController::class, 'create'])->name('login');
@@ -38,11 +43,47 @@ Route::middleware('signed-in')->group(function () {
 
     Route::middleware('master-admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', Admin\HomeController::class)->name('home');
+
+        Route::controller(Admin\ShopController::class)->prefix('shops')->name('shops.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+
+            Route::middleware('admin-shop')->prefix('{shop}')->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::put('/', 'update')->name('update');
+                Route::post('activate', 'activate')->name('activate');
+                Route::post('suspend', 'suspend')->name('suspend');
+                Route::post('invitation', 'resendInvitation')->middleware('throttle:invitations')->name('invitation');
+
+                Route::controller(Admin\BranchController::class)->prefix('branches')->name('branches.')->group(function () {
+                    Route::post('/', 'store')->name('store');
+                    Route::put('{branch}', 'update')->name('update');
+                    Route::put('{branch}/active', 'setActive')->name('active');
+                    Route::put('{branch}/primary', 'makePrimary')->name('primary');
+                });
+            });
+        });
     });
 
     // Everything under this prefix runs inside the shop's context. See EnterShop.
     Route::middleware('shop')->prefix('shops/{shop}')->name('shop.')->group(function () {
         Route::get('/', Shop\HomeController::class)->name('home');
+
+        Route::controller(Shop\ProfileController::class)->prefix('profile')->name('profile.')->group(function () {
+            Route::get('/', 'edit')->name('edit');
+            Route::put('/', 'update')->name('update');
+            Route::post('logo', 'storeLogo')->middleware('throttle:20,1')->name('logo.store');
+            Route::delete('logo', 'destroyLogo')->name('logo.destroy');
+        });
+
+        Route::controller(Shop\QrCodeController::class)->prefix('qr-codes')->name('qr-codes.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::delete('{code}', 'destroy')->name('destroy');
+            Route::get('{code}/poster', 'poster')->name('poster');
+            Route::get('{code}/download/{format}', 'download')->whereIn('format', ['png', 'svg'])->name('download');
+        });
 
         Route::controller(Shop\EmployeeController::class)->prefix('employees')->name('employees.')->group(function () {
             Route::get('/', 'index')->name('index');

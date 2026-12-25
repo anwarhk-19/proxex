@@ -59,6 +59,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('password-links', fn (Request $request) => Limit::perMinute(6)->by((string) $request->ip()));
+        RateLimiter::for('scans', fn (Request $request) => Limit::perMinute(60)->by((string) $request->ip()));
         RateLimiter::for('invitations', fn (Request $request) => Limit::perHour(30)->by((string) $request->user()?->getAuthIdentifier()));
     }
 }

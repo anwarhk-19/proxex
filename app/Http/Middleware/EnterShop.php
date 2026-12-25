@@ -38,7 +38,10 @@ class EnterShop
         $summary = ['id' => $membership->shop->public_id, 'name' => $membership->shop->name];
 
         if ($membership->shop->status === ShopStatus::Suspended) {
-            return Inertia::render('Shop/Suspended', ['shop' => $summary])
+            return Inertia::render('Shop/Suspended', [
+                'shop' => $summary,
+                'reason' => $membership->isOwner() ? $shop->suspension_reason : null,
+            ])
                 ->toResponse($request)
                 ->setStatusCode(403);
         }
@@ -48,6 +51,7 @@ class EnterShop
         Inertia::share([
             'shop' => $summary,
             'permissions' => $membership->permissions(),
+            'isOwner' => $membership->isOwner(),
         ]);
 
         return $next($request);

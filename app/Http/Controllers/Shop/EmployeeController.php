@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Shop;
 
 use App\Access\ShopMembership;
 use App\Actions\InviteEmployee;
+use App\Actions\SendInvitation;
 use App\Enums\EmployeePermission;
 use App\Http\Requests\SaveEmployeeRequest;
 use App\Models\Shop;
@@ -105,12 +106,12 @@ class EmployeeController
         return back()->with('notice', $active ? 'Access restored.' : 'Access removed.');
     }
 
-    public function resendInvitation(Request $request, Shop $shop, ShopEmployee $employee, InviteEmployee $invite): RedirectResponse
+    public function resendInvitation(Request $request, Shop $shop, ShopEmployee $employee, SendInvitation $invitation): RedirectResponse
     {
         Gate::authorize('update', $employee);
         abort_if($employee->user->email_verified_at !== null || ! $employee->is_active, 409);
 
-        $invite->send($employee->user, $shop);
+        $invitation->handle($employee->user, $shop);
         $this->audit->record('employee.invitation_resent', $request->user(), $shop, $employee);
 
         return back()->with('notice', 'Invitation sent again.');

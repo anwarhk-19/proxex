@@ -4,8 +4,8 @@
 |---|---|---|
 | 1 | Project foundation and database architecture | Done |
 | 2 | Authentication and role permissions | Done |
-| 3 | Shop management and QR generation | Next |
-| 4 | Customer upload portal | |
+| 3 | Shop management and QR generation | Done |
+| 4 | Customer upload portal | Next |
 | 5 | Document preview and printing | |
 | 6 | Shop dashboard and real-time notifications | |
 | 7 | Privacy and automatic deletion engine | |
@@ -51,3 +51,22 @@ Decisions:
 - **A manager cannot grant what they do not hold,** cannot edit themselves, and cannot appoint another manager. Only the owner can.
 - **An email address belongs to one account.** A person who works for two unrelated shops needs two addresses for now.
 - **The Master Admin cannot open a shop or preview documents.** Running the platform does not require seeing customer files.
+
+## Phase 3
+
+Delivered:
+
+- Master Admin: list, search, create, edit, activate, suspend and restore shops, and manage their branches
+- Owner accounts created with the shop and invited by email
+- Shop profile and logo, edited by the shop's owner
+- QR codes for the whole shop and for each branch: preview, PNG and SVG download, poster, replace and turn off
+- The public page behind each QR code (`/p/{token}`)
+
+Decisions:
+
+- **A new shop starts as pending.** Its owner can sign in and prepare, but customers see it as closed until it is activated.
+- **Branches are managed by the Master Admin only,** as the specification lists them. They are closed, never deleted, because orders refer to them.
+- **Replacing a code turns the old one off at once.** Wrong, replaced and turned-off codes all give the same "not found" page.
+- **Scans store a count and a time only.** No address, device or location is kept.
+- **Logos are redrawn as new PNG files.** The uploaded file is never stored, and SVG is refused because it can carry scripts.
+- **The temporary customer session starts in Phase 4,** together with uploading. Until then the public page says uploading is not available.
