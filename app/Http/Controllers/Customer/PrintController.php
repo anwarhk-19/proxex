@@ -9,7 +9,6 @@ use App\Enums\PrintFileStatus;
 use App\Enums\PrintOrderStatus;
 use App\Models\PrintFile;
 use App\Models\PrintOrder;
-use App\Models\PrintOrderItem;
 use App\Models\PrintPrice;
 use App\Models\PrintSession;
 use App\Models\PrintSetting;
@@ -17,6 +16,7 @@ use App\Models\PrivacySetting;
 use App\Models\Shop;
 use App\Ordering\CustomerSessions;
 use App\Ordering\ShopAvailability;
+use App\Support\OrderData;
 use App\Support\ShopData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,8 +60,8 @@ class PrintController
                 'sides' => $price->sides->value,
                 'price' => $price->price_per_page_minor,
             ]),
-            'draft' => $draft === null ? null : $this->present($draft),
-            'orders' => $orders->where('status', '!=', PrintOrderStatus::Uploaded)->values()->map($this->present(...)),
+            'draft' => $draft === null ? null : OrderData::present($draft),
+            'orders' => $orders->where('status', '!=', PrintOrderStatus::Uploaded)->values()->map(OrderData::present(...)),
         ]);
     }
 
@@ -85,44 +85,6 @@ class PrintController
             ->each(fn (PrintFile $file) => $eraser->erase($file, DeletionTrigger::CustomerRequest));
 
         return redirect()->route('customer.left')->withCookie($sessions->close($printSession));
-    }
-
-    /** @return array<string, mixed> */
-    private function present(PrintOrder $order): array
-    {
-        $files = $order->items->map->file->filter(fn (?PrintFile $file) => $file?->isAccessible());
-
-        return [
-            'reference' => $order->reference,
-            'status' => $order->status->value,
-            'subtotal' => $order->subtotal_minor,
-            'fee' => $order->service_fee_minor,
-            'tax' => $order->tax_minor,
-            'total' => $order->total_minor,
-            'deadline' => $files->min('expires_at')?->toIso8601String(),
-            'items' => $order->items->map(function (PrintOrderItem $item): array {
-                $file = $item->file?->isAccessible() ? $item->file : null;
-
-                return [
-                    'key' => $item->public_id,
-                    // Null once the file is deleted or past its deadline.
-                    'fileId' => $file?->public_id,
-                    'name' => $file?->original_name,
-                    'format' => $item->format->value,
-                    'pageCount' => $item->page_count,
-                    'expiresAt' => $file?->expires_at->toIso8601String(),
-                    'amount' => $item->amount_minor,
-                    'options' => [
-                        'paper_size' => $item->paper_size->value,
-                        'color_mode' => $item->color_mode->value,
-                        'orientation' => $item->orientation->value,
-                        'sides' => $item->sides->value,
-                        'copies' => $item->copies,
-                        'page_selection' => $item->page_selection,
-                    ],
-                ];
-            }),
-        ];
     }
 
     private function shop(PrintSession $session): Shop

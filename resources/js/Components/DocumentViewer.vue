@@ -4,6 +4,7 @@
  * usual right-click and selection shortcuts are off. That only discourages
  * copying: nothing on a web page can prevent a screenshot.
  */
+import { openPdf, readDocument } from '@/documents';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = defineProps<{ previewUrl: string; format: 'pdf' | 'jpg' | 'png' }>();
@@ -14,14 +15,10 @@ let cleanUp: (() => void)[] = [];
 let stopped = false;
 
 async function open() {
-    // Asks for a short-lived address first, then uses it at once.
-    const permission = await fetch(props.previewUrl, { headers: { Accept: 'application/json' } });
-    if (!permission.ok) throw new Error('refused');
-    const response = await fetch((await permission.json()).url);
-    if (!response.ok) throw new Error('refused');
-
-    if (props.format === 'pdf') await drawPdf(await response.arrayBuffer());
-    else await drawImage(await response.blob());
+    const blob = await readDocument(props.previewUrl);
+    if (stopped) return;
+    if (props.format === 'pdf') await drawPdf(blob);
+    else await drawImage(blob);
 }
 
 function addCanvas(width: number, height: number, label: string) {
@@ -44,23 +41,10 @@ async function drawImage(blob: Blob) {
     image.close();
 }
 
-async function drawPdf(data: ArrayBuffer) {
-    const [pdfjs, worker] = await Promise.all([
-        import('pdfjs-dist/legacy/build/pdf.min.mjs'),
-        import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'),
-    ]);
-    pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-    const task = pdfjs.getDocument({
-        data,
-        cMapUrl: '/pdfjs/cmaps/',
-        standardFontDataUrl: '/pdfjs/standard_fonts/',
-        wasmUrl: '/pdfjs/wasm/',
-        iccUrl: '/pdfjs/iccs/',
-        enableXfa: false,
-    });
-    cleanUp.push(() => void task.destroy());
-    const pdf = await task.promise;
-    if (stopped) return;
+async function drawPdf(blob: Blob) {
+    const { pdf, close } = await openPdf(blob);
+    if (stopped) return close();
+    cleanUp.push(close);
 
     // Pages are drawn as they come near the screen, so a long document stays light on a phone.
     const observer = new IntersectionObserver(

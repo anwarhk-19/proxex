@@ -29,6 +29,7 @@ class DocumentResponse
                 DocumentFormat::Png => 'image/png',
             },
             'Content-Length' => (string) $file->size_bytes,
+            'Cache-Control' => 'no-store, private',
             // No file name: it would end up in download lists and proxy logs.
             'Content-Disposition' => 'inline',
             'Content-Security-Policy' => "default-src 'none'; sandbox; frame-ancestors 'none'",

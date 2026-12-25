@@ -2,7 +2,7 @@
 
 A QR-based printing platform for print shops. A customer scans a shop's QR code, uploads documents in the browser and orders prints. Documents are stored temporarily and deleted on a schedule that only the Master Admin controls.
 
-**Status: Phase 4 of 10.** Customers can scan a code, upload documents, choose options, see a price and send an order. Shops cannot see or print those orders yet (Phases 5 and 6), so do not open it to real customers. See [docs/phases.md](docs/phases.md).
+**Status: Phase 5 of 10.** Customers can send orders, and shops can preview and print them from the browser. Live alerts, payments, reports and the full deletion monitoring are still to come, so do not open it to real customers. See [docs/phases.md](docs/phases.md).
 
 ## Requirements
 
@@ -55,6 +55,12 @@ Invitations and password resets are sent by email through the queue, so producti
 - **Scheduler and queue.** Run `php artisan schedule:run` from cron every minute, and keep a queue worker running.
 - **Temporary uploads.** PHP and Nginx hold an upload unencrypted for the length of its request. Point `upload_tmp_dir` and `client_body_temp_path` at a `tmpfs` (memory) folder so it never reaches the disk.
 - **Malware scanning.** Set `CLAMD_SOCKET`. Once set, uploads are refused whenever the scanner cannot be reached. When empty, uploads are not scanned.
+
+### Printing
+
+Staff print through the browser's own dialog. Use a current Chrome or Edge at the counter, because older browsers ignore the paper size the page asks for.
+
+The dialog also offers "Save as PDF", and a web page cannot remove that. To close this gap on a counter computer, start Chrome or Edge with `--kiosk-printing`. It then prints straight to the default printer with no dialog, so set copies, colour and sides in the printer's own preferences.
 
 ## Checks
 

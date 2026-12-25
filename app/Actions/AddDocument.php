@@ -7,6 +7,7 @@ use App\Documents\DocumentInspector;
 use App\Documents\DocumentVault;
 use App\Documents\RejectedDocument;
 use App\Enums\DeletionTrigger;
+use App\Enums\Orientation;
 use App\Enums\PaperSize;
 use App\Enums\PrintFileStatus;
 use App\Enums\PrintOrderStatus;
@@ -72,7 +73,7 @@ class AddDocument
                     'expires_at' => PrivacySetting::current()->unprintedDeadline(now()),
                 ])->save();
 
-                $this->addItem($order, $file);
+                $this->addItem($order, $file, $document->orientation);
                 $this->sessions->touch($session);
 
                 return $file;
@@ -140,7 +141,7 @@ class AddDocument
         }
     }
 
-    private function addItem(PrintOrder $order, PrintFile $file): void
+    private function addItem(PrintOrder $order, PrintFile $file, Orientation $orientation): void
     {
         // Start from the simplest thing the shop offers.
         $price = PrintPrice::query()->where('is_available', true)
@@ -162,7 +163,7 @@ class AddDocument
             'paper_size' => $price->paper_size,
             'color_mode' => $price->color_mode,
             'sides' => $price->sides,
-            'orientation' => 'portrait',
+            'orientation' => $orientation,
         ]);
         $this->prices->priceItem($item);
         $item->save();

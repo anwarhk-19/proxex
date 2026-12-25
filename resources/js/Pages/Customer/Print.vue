@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import BaseButton from '@/Components/BaseButton.vue';
-import DocumentViewer from '@/Components/DocumentViewer.vue';
 import FileCard from '@/Components/FileCard.vue';
 import NoticeBanner from '@/Components/NoticeBanner.vue';
-import { clock, labels, money, plural } from '@/format';
+import PreviewDialog from '@/Components/PreviewDialog.vue';
+import { clock, describe, money, plural } from '@/format';
 import { refresh, send } from '@/http';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
 import type { Choice, CustomerOrder, OrderItem, Retention, ShopCard } from '@/types';
 import { router, usePoll } from '@inertiajs/vue3';
-import { ShieldCheck, Upload, X } from 'lucide-vue-next';
-import { computed, nextTick, reactive, ref } from 'vue';
+import { ShieldCheck, Upload } from 'lucide-vue-next';
+import { computed, reactive, ref } from 'vue';
 
 const props = defineProps<{
     sessionId: string;
@@ -63,13 +63,6 @@ function pick(event: Event) {
 }
 
 const viewing = ref<OrderItem | null>(null);
-const viewer = ref<HTMLDialogElement>();
-async function preview(item: OrderItem) {
-    viewing.value = item;
-    await nextTick();
-    viewer.value?.showModal();
-}
-
 function remove(item: OrderItem) {
     if (window.confirm(`Delete ${item.name}? This can’t be undone.`)) router.delete(`${base}/files/${item.fileId}`, { preserveScroll: true });
 }
@@ -112,17 +105,6 @@ const statusText = (order: CustomerOrder) =>
         deleted: 'You deleted the files, so this order was cancelled.',
     })[order.status];
 
-const describe = (item: OrderItem) =>
-    [
-        labels[item.options.paper_size],
-        labels[item.options.color_mode],
-        labels[item.options.sides],
-        item.options.copies === 1 ? '1 copy' : `${item.options.copies} copies`,
-        item.options.page_selection && `pages ${item.options.page_selection}`,
-    ]
-        .filter(Boolean)
-        .join(', ');
-
 const hasFiles = computed(() => [props.draft, ...props.orders].some((order) => order?.items.some((item) => item.fileId)));
 </script>
 
@@ -147,7 +129,7 @@ const hasFiles = computed(() => [props.draft, ...props.orders].some((order) => o
                         <p class="text-sm text-ink-soft">{{ describe(item) }}</p>
                     </div>
                     <div v-if="item.fileId" class="flex shrink-0 gap-4 font-medium">
-                        <button type="button" class="min-h-11 text-brand" @click="preview(item)">Preview</button>
+                        <button type="button" class="min-h-11 text-brand" @click="viewing = item">Preview</button>
                         <button type="button" class="min-h-11 text-danger" @click="remove(item)">Delete</button>
                     </div>
                 </li>
@@ -204,7 +186,7 @@ const hasFiles = computed(() => [props.draft, ...props.orders].some((order) => o
                     :choices="choices"
                     :currency="currency"
                     :max-copies="limits.copies"
-                    @preview="preview(item)"
+                    @preview="viewing = item"
                     @remove="remove(item)"
                     @ready="$event ? unsaved.delete(item.key) : unsaved.add(item.key)"
                 />
@@ -242,21 +224,6 @@ const hasFiles = computed(() => [props.draft, ...props.orders].some((order) => o
         </section>
         <p class="mt-5 text-center text-sm text-ink-soft">Session {{ sessionReference }}</p>
 
-        <dialog
-            ref="viewer"
-            aria-label="Preview"
-            class="m-auto h-[92dvh] w-[min(56rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl text-ink backdrop:bg-ink/60"
-            @close="viewing = null"
-        >
-            <div v-if="viewing" class="flex h-full flex-col">
-                <div class="flex items-center justify-between gap-3 border-b border-line py-2 pr-2 pl-4">
-                    <p class="truncate font-medium">{{ viewing.name }}</p>
-                    <button type="button" class="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-wash" aria-label="Close" @click="viewer?.close()">
-                        <X class="size-5" />
-                    </button>
-                </div>
-                <DocumentViewer class="min-h-0 flex-1" :preview-url="`${base}/files/${viewing.fileId}/preview`" :format="viewing.format" />
-            </div>
-        </dialog>
+        <PreviewDialog v-if="viewing?.fileId" :key="viewing.fileId" :item="viewing" :open-url="`${base}/files/${viewing.fileId}/preview`" @close="viewing = null" />
     </CustomerLayout>
 </template>

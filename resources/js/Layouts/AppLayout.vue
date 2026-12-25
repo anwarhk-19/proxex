@@ -2,7 +2,7 @@
 import NoticeBanner from '@/Components/NoticeBanner.vue';
 import type { SharedProps } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { CircleUser, House, LogOut, QrCode, Store, Tag, Users } from 'lucide-vue-next';
+import { CircleUser, House, LogOut, Printer, QrCode, Store, Tag, Users } from 'lucide-vue-next';
 import { computed, type Component } from 'vue';
 
 defineProps<{ title: string; text?: string }>();
@@ -27,6 +27,7 @@ const links = computed(() => {
         const base = `/shops/${shop.id}`;
         return [
             link(base, 'Home', House, true),
+            link(`${base}/orders`, 'Orders', Printer),
             ...(permissions.includes('qr_codes.manage') ? [link(`${base}/qr-codes`, 'QR codes', QrCode)] : []),
             ...(permissions.includes('pricing.manage') ? [link(`${base}/pricing`, 'Pricing', Tag)] : []),
             ...(permissions.includes('employees.manage') ? [link(`${base}/employees`, 'Employees', Users)] : []),

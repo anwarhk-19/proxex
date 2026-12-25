@@ -34,9 +34,16 @@ Scanning a code creates a `print_sessions` row and a cookie holding its token. T
 2. `AddDocument` writes the database row, with its deadline, before the file. A crash can therefore never leave a file that nothing knows about.
 3. `DocumentVault` encrypts it with its own key. It is the only class that touches the disk.
 4. `DocumentResponse` sends it back decrypted. The customer's address for it is signed, lasts 2 minutes, and also needs the session cookie and a file that is still accessible.
+   Staff get the same kind of address, which needs their sign-in and `PrintFilePolicy` in place of the cookie.
 5. `DocumentEraser` is the only way it is deleted: revoke access, delete, check the disk again, then erase the name and keys. Anything derived from a document must be kept in its directory so that it goes too.
 
 `proxex:erase-expired` runs every minute and queues every file that is past its deadline or whose deletion did not finish. Access does not wait for it: `PrintFile::isAccessible()` compares the deadline on every request.
+
+## Printing an order
+
+`pending`, `accepted` or `failed` → `StartPrinting` → `printing` → `RecordPrintResult` → `completed` or `failed`. Both actions lock the order, so two people cannot start or finish it twice. Each attempt is a `print_jobs` row. `resources/js/printing.ts` draws the pages and opens the dialog.
+
+`RecordPrintResult` is the only code that changes a deadline after an order is sent, and it can only bring it forward.
 
 ## Where data lives
 
@@ -75,5 +82,5 @@ Customers can always delete their files. Shops can never download or delete them
 
 - Deleting a file through the application does not prove that an SSD physically erased it. Each file is encrypted with its own key, so destroying the key makes leftover blocks unreadable.
 - Browsers cannot prevent screenshots, and they cannot confirm that paper came out of a printer. "Completed" means the operator said so.
-- To print, the browser must receive the document. Withholding a download button deters copying but cannot make it impossible.
+- To print, the browser must receive the document. Withholding a download button deters copying but cannot make it impossible. In particular, the browser's print dialog offers "Save as PDF". The README explains how to avoid the dialog on a counter computer.
 - `audit_logs` is append-only in the application. In production, also deny the application's database user `UPDATE` and `DELETE` on that table.

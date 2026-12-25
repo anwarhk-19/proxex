@@ -3,6 +3,7 @@
 namespace App\Documents;
 
 use App\Enums\DocumentFormat;
+use App\Enums\Orientation;
 
 /** An upload that passed inspection, ready to be stored. */
 final readonly class InspectedDocument
@@ -13,5 +14,6 @@ final readonly class InspectedDocument
         public int $pageCount,
         public int $sizeBytes,
         public mixed $contents,
+        public Orientation $orientation,
     ) {}
 }

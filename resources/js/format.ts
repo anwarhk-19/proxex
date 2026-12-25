@@ -1,3 +1,5 @@
+import type { CustomerOrder, OrderItem } from '@/types';
+
 export const money = (minor: number, currency: string) =>
     new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(minor / 100);
 
@@ -15,4 +17,29 @@ export const labels: Record<string, string> = {
     landscape: 'Landscape',
     single: 'One side',
     double: 'Both sides',
+};
+
+export const copies = (count: number) => (count === 1 ? '1 copy' : `${count} copies`);
+
+export const describe = ({ options }: OrderItem) =>
+    [
+        labels[options.paper_size],
+        labels[options.color_mode],
+        labels[options.sides],
+        copies(options.copies),
+        options.page_selection && `pages ${options.page_selection}`,
+    ]
+        .filter(Boolean)
+        .join(', ');
+
+export const orderStatus: Record<CustomerOrder['status'], string> = {
+    uploaded: 'Draft',
+    pending: 'New',
+    accepted: 'Accepted',
+    printing: 'Printing',
+    completed: 'Printed',
+    failed: 'Failed',
+    cancelled: 'Cancelled',
+    expired: 'Expired',
+    deleted: 'Deleted by customer',
 };

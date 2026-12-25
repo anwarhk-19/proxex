@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Documents\DocumentEraser;
 use App\Enums\DeletionTrigger;
+use App\Enums\PrintOrderStatus;
 use App\Models\PrintFile;
 use App\Models\Shop;
 use App\Tenancy\ShopContext;
@@ -41,7 +42,11 @@ class EraseDocument implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $done = $context->runFor($shop, fn (): bool => $eraser->erase($file, DeletionTrigger::UnprintedExpiry));
+        $done = $context->runFor($shop, function () use ($eraser, $file): bool {
+            $printed = $file->order?->status === PrintOrderStatus::Completed;
+
+            return $eraser->erase($file, $printed ? DeletionTrigger::RetentionAfterPrint : DeletionTrigger::UnprintedExpiry);
+        });
 
         if (! $done && $this->attempts() < $this->tries) {
             $this->release($this->backoff[$this->attempts() - 1]);

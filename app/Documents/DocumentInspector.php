@@ -3,6 +3,7 @@
 namespace App\Documents;
 
 use App\Enums\DocumentFormat;
+use App\Enums\Orientation;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Process;
 use Imagick;
@@ -93,7 +94,20 @@ class DocumentInspector
 
         $contents = fopen($path, 'rb') ?: throw new RuntimeException('Could not read the upload.');
 
-        return new InspectedDocument(DocumentFormat::Pdf, (int) $match[1], (int) filesize($path), $contents);
+        return new InspectedDocument(DocumentFormat::Pdf, (int) $match[1], (int) filesize($path), $contents, $this->pdfOrientation($result->output()));
+    }
+
+    /** From the first page, as `Page size: 842 x 595 pts` and `Page rot: 90`. */
+    private function pdfOrientation(string $info): Orientation
+    {
+        if (preg_match('/^Page size:\s+([\d.]+) x ([\d.]+)/m', $info, $size) !== 1) {
+            return Orientation::Portrait;
+        }
+
+        $isTurned = preg_match('/^Page rot:\s+(90|270)$/m', $info) === 1;
+        [$width, $height] = $isTurned ? [$size[2], $size[1]] : [$size[1], $size[2]];
+
+        return (float) $width > (float) $height ? Orientation::Landscape : Orientation::Portrait;
     }
 
     /**
@@ -144,6 +158,7 @@ class DocumentInspector
             }
 
             $image->setImageFormat($format === DocumentFormat::Jpg ? 'jpeg' : 'png');
+            $orientation = $image->getImageWidth() > $image->getImageHeight() ? Orientation::Landscape : Orientation::Portrait;
             $blob = $image->getImageBlob();
             $image->clear();
         } catch (ImagickException) {
@@ -155,6 +170,6 @@ class DocumentInspector
         fwrite($contents, $blob);
         rewind($contents);
 
-        return new InspectedDocument($format, 1, strlen($blob), $contents);
+        return new InspectedDocument($format, 1, strlen($blob), $contents, $orientation);
     }
 }

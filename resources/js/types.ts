@@ -76,3 +76,9 @@ export interface CustomerOrder {
     deadline: string | null;
     items: OrderItem[];
 }
+
+export interface ShopOrder extends CustomerOrder {
+    id: string;
+    branch: string | null;
+    submittedAt: string;
+}

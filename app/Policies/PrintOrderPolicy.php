@@ -32,6 +32,11 @@ class PrintOrderPolicy
 
     private function membership(User $user, PrintOrder $order): ?ShopMembership
     {
+        // Until the customer sends it, an order is nobody else's business.
+        if ($order->submitted_at === null) {
+            return null;
+        }
+
         $shop = Shop::query()->find($order->shop_id);
         $membership = $shop === null ? null : ShopMembership::active($user, $shop);
 

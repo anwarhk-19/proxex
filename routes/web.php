@@ -89,6 +89,15 @@ Route::middleware('signed-in')->group(function () {
     Route::middleware('shop')->prefix('shops/{shop}')->name('shop.')->group(function () {
         Route::get('/', Shop\HomeController::class)->name('home');
 
+        Route::controller(Shop\OrderController::class)->prefix('orders')->name('orders.')->scopeBindings()->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('{order}', 'show')->name('show');
+            Route::post('{order}/print', 'startPrinting')->name('print');
+            Route::post('{order}/print/result', 'recordResult')->name('result');
+            Route::get('{order}/files/{file}/open', 'open')->middleware('throttle:300,1')->name('files.open');
+            Route::get('{order}/files/{file}/content', 'content')->middleware('signed:relative')->name('files.content');
+        });
+
         Route::controller(Shop\ProfileController::class)->prefix('profile')->name('profile.')->group(function () {
             Route::get('/', 'edit')->name('edit');
             Route::put('/', 'update')->name('update');

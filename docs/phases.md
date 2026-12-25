@@ -6,8 +6,8 @@
 | 2 | Authentication and role permissions | Done |
 | 3 | Shop management and QR generation | Done |
 | 4 | Customer upload portal | Done |
-| 5 | Document preview and printing | Next |
-| 6 | Shop dashboard and real-time notifications | |
+| 5 | Document preview and printing | Done |
+| 6 | Shop dashboard and real-time notifications | Next |
 | 7 | Privacy and automatic deletion engine | |
 | 8 | Master Admin dashboard | |
 | 9 | Payments and reports | |
@@ -93,3 +93,27 @@ Decisions:
 - **When a shop closes or is suspended,** customers can still see and delete the files they already sent.
 
 Left for Phase 7: the countdown after printing, alerts on repeated failures, deletion to the second and not the minute, and clearing old rows.
+
+## Phase 5
+
+Delivered:
+
+- An Orders page with everything waiting to be printed, and a page for each order
+- Previews for shop staff, checked on every request and recorded in the audit log
+- Printing through the browser's dialog on the ordered paper size, orientation and pages
+- "Print completed" and "Printing failed", recorded with who did it and when
+- The deletion countdown, which starts when the operator confirms that printing is complete
+
+Decisions:
+
+- **Nothing is assumed about paper.** Closing the print dialog changes nothing. Only the operator's answer does.
+- **Printing never extends a deadline.** Confirming sets it to 1 or 2 minutes from now, unless it was already sooner. If time runs out during printing, the files go and the result can still be recorded.
+- **A failed attempt keeps the original deadline,** and can be tried again until then. The countdown starts only after a success.
+- **Failure reasons come from a fixed list,** so no customer details end up in a permanent record.
+- **Pages are printed as pictures at 300 dots per inch.** The browser's PDF viewer would print sharper vector text, but it has a download button.
+- **Black and white orders are sent without colour,** whatever the operator chooses. Copies, sides and colour still have to be set in the dialog, because a web page cannot set them.
+- **Documents over 40 pages print in parts,** to limit memory use.
+- **Any employee of the order's branch can finish a print someone else started,** so an order is never stuck with one person.
+- **New files start in the document's own orientation.** The customer can change it.
+
+Left for Phase 6: accepting and cancelling orders, search, the other order lists, statistics and live alerts. Until then the pages refresh themselves every few seconds.
