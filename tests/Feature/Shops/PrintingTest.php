@@ -11,7 +11,6 @@ use App\Models\PrivacySetting;
 use App\Models\Shop;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Tests\Concerns\PrintsDocuments;
 use Tests\TestCase;
 
@@ -239,14 +238,9 @@ class PrintingTest extends TestCase
 
     public function test_new_files_start_in_the_orientation_of_the_document(): void
     {
-        $wide = UploadedFile::fake()->createWithContent('wide.pdf', str_replace('[0 0 595 842]', '[0 0 842 595]', $this->pdfContents()));
-        $turned = UploadedFile::fake()->createWithContent('turned.pdf', str_replace('/MediaBox [0 0 595 842]', '/Rotate 90 /MediaBox [0 0 595 842]', $this->pdfContents()));
-
-        foreach (['portrait' => $this->pdf(), 'landscape' => $wide] as $expected => $file) {
-            $this->upload($this->customer, $file)->assertSessionHasNoErrors();
+        foreach (['portrait' => false, 'landscape' => true] as $expected => $isLandscape) {
+            $this->upload($this->customer, landscape: $isLandscape)->assertSessionHasNoErrors();
             $this->assertSame($expected, $this->platformWide(fn () => PrintOrder::query()->sole()->items()->latest('id')->first()->orientation->value));
         }
-        $this->upload($this->customer, $turned)->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('print_order_items', ['print_file_id' => $this->latestFile()->id, 'orientation' => 'landscape']);
     }
 }

@@ -10,7 +10,7 @@ use Illuminate\Notifications\Notification;
 
 /**
  * Queued, so response time does not reveal whether an address has an account.
- * Encrypted, so the link's token is not readable in Redis or failed_jobs.
+ * Encrypted, so the link's token is not readable in the jobs tables.
  */
 abstract class PasswordLinkNotification extends Notification implements ShouldBeEncrypted, ShouldQueue
 {

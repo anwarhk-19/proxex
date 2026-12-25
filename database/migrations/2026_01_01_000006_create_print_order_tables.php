@@ -18,7 +18,7 @@ return new class extends Migration
             // SHA-256 of the customer's token. The token itself is never stored.
             $table->char('token_hash', 64)->charset('ascii')->collation('ascii_bin')->unique();
             $table->enum('status', ['active', 'closed', 'expired', 'revoked'])->default('active');
-            $table->timestamp('expires_at');
+            $table->dateTime('expires_at');
             $table->timestamp('ended_at')->nullable();
             $table->timestamps();
 
@@ -63,8 +63,9 @@ return new class extends Migration
             $table->unsignedBigInteger('size_bytes');
             $table->unsignedSmallInteger('page_count');
             $table->enum('status', ['stored', 'deleting', 'deleted', 'deletion_failed'])->default('stored');
-            // Not nullable: no document may exist without a deadline.
-            $table->timestamp('expires_at');
+            // Not nullable: no document may exist without a deadline. Not a timestamp: some MariaDB
+            // versions fill those in and change them by themselves.
+            $table->dateTime('expires_at');
             $table->timestamp('access_revoked_at')->nullable();
             $table->timestamp('purged_at')->nullable();
             $table->timestamps();

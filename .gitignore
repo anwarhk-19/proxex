@@ -13,9 +13,7 @@
 /.zed
 /auth.json
 /node_modules
-/public/build
 /public/hot
-/public/pdfjs
 /public/storage
 /storage/*.key
 /storage/pail
@@ -24,3 +22,5 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 *.rdb
+/.env.ready
+/storage/composer.phar

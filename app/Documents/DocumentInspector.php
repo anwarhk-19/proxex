@@ -5,7 +5,6 @@ namespace App\Documents;
 use App\Enums\DocumentFormat;
 use App\Enums\Orientation;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Process;
 use Imagick;
 use ImagickException;
 use RuntimeException;
@@ -30,7 +29,7 @@ class DocumentInspector
 
     public function __construct(private readonly MalwareScanner $scanner) {}
 
-    public function inspect(UploadedFile $upload): InspectedDocument
+    public function inspect(UploadedFile $upload, ?int $pages, bool $isLandscape): InspectedDocument
     {
         $path = $upload->getRealPath();
         $format = self::EXTENSIONS[strtolower($upload->getClientOriginalExtension())] ?? null;
@@ -49,7 +48,7 @@ class DocumentInspector
 
         $this->scanner->scan($path);
 
-        return $format === DocumentFormat::Pdf ? $this->pdf($path) : $this->image($path, $format);
+        return $format === DocumentFormat::Pdf ? $this->pdf($path, $pages, $isLandscape) : $this->image($path, $format);
     }
 
     private function detect(string $path): ?DocumentFormat
@@ -63,51 +62,26 @@ class DocumentInspector
     }
 
     /**
-     * The PDF is kept as uploaded. Scripts inside it never run: this site only
-     * draws pages with PDF.js, with scripting off.
+     * The PDF is kept as uploaded and never opened here, so a hostile one cannot harm the server. The
+     * customer's browser opens it before the upload and reports its pages. A wrong answer only spoils
+     * that customer's own order. Scripts inside a PDF never run: this site only draws pages with
+     * PDF.js, with scripting off.
      */
-    private function pdf(string $path): InspectedDocument
+    private function pdf(string $path, ?int $pages, bool $isLandscape): InspectedDocument
     {
-        // A separate process with hard limits, so a hostile file cannot take the application down.
-        $result = Process::timeout(15)->run(['prlimit', '--as=1073741824', '--cpu=10', 'pdfinfo', $path]);
-
-        if (in_array($result->exitCode(), [126, 127], true)) {
-            throw new RuntimeException('pdfinfo or prlimit is not installed.');
-        }
-
-        $isProtected = str_contains($result->errorOutput(), 'Incorrect password')
-            || preg_match('/^Encrypted:\s+yes.*\bprint:no\b/m', $result->output()) === 1;
-
-        if ($isProtected) {
-            throw new RejectedDocument('This PDF is protected. Remove its password or printing restriction and try again.');
-        }
-
-        if (! $result->successful() || preg_match('/^Pages:\s+(\d+)$/m', $result->output(), $match) !== 1 || (int) $match[1] < 1) {
+        if ($pages === null || $pages < 1) {
             throw new RejectedDocument('This PDF is damaged and cannot be opened.');
         }
 
         $limit = (int) config('proxex.uploads.max_pages_per_file');
 
-        if ((int) $match[1] > $limit) {
+        if ($pages > $limit) {
             throw new RejectedDocument("This PDF has more than {$limit} pages. Split it into smaller files.");
         }
 
         $contents = fopen($path, 'rb') ?: throw new RuntimeException('Could not read the upload.');
 
-        return new InspectedDocument(DocumentFormat::Pdf, (int) $match[1], (int) filesize($path), $contents, $this->pdfOrientation($result->output()));
-    }
-
-    /** From the first page, as `Page size: 842 x 595 pts` and `Page rot: 90`. */
-    private function pdfOrientation(string $info): Orientation
-    {
-        if (preg_match('/^Page size:\s+([\d.]+) x ([\d.]+)/m', $info, $size) !== 1) {
-            return Orientation::Portrait;
-        }
-
-        $isTurned = preg_match('/^Page rot:\s+(90|270)$/m', $info) === 1;
-        [$width, $height] = $isTurned ? [$size[2], $size[1]] : [$size[1], $size[2]];
-
-        return (float) $width > (float) $height ? Orientation::Landscape : Orientation::Portrait;
+        return new InspectedDocument(DocumentFormat::Pdf, $pages, (int) filesize($path), $contents, $isLandscape ? Orientation::Landscape : Orientation::Portrait);
     }
 
     /**

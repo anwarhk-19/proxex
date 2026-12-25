@@ -39,7 +39,11 @@ class FileController
         $maxKilobytes = intdiv((int) config('proxex.uploads.max_file_bytes'), 1024);
         $tooLarge = 'This file is too large. The limit is '.intdiv($maxKilobytes, 1024).' MB.';
         $request->validate(
-            ['file' => ['required', 'file', "max:{$maxKilobytes}"]],
+            [
+                'file' => ['required', 'file', "max:{$maxKilobytes}"],
+                'pages' => ['nullable', 'integer'],
+                'landscape' => ['nullable', 'boolean'],
+            ],
             ['file.max' => $tooLarge, 'file.uploaded' => $tooLarge],
         );
         /** @var UploadedFile $upload */
@@ -52,7 +56,8 @@ class FileController
         }
 
         try {
-            $add->handle($shop, $printSession, $upload);
+            $pages = $request->filled('pages') ? $request->integer('pages') : null;
+            $add->handle($shop, $printSession, $upload, $pages, $request->boolean('landscape'));
         } catch (RejectedDocument $e) {
             throw ValidationException::withMessages(['file' => $e->getMessage()]);
         }

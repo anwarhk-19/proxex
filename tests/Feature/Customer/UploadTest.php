@@ -92,15 +92,18 @@ class UploadTest extends TestCase
     {
         $this->postJson("{$this->url}/files", ['file' => UploadedFile::fake()->createWithContent('a.pdf', 'no')])
             ->assertUnprocessable()->assertJsonValidationErrors('file');
-        $this->postJson("{$this->url}/files", ['file' => $this->pdf()])->assertNoContent();
+        $this->postJson("{$this->url}/files", ['file' => $this->pdf(), 'pages' => 1])->assertNoContent();
     }
 
-    public function test_damaged_protected_and_oversized_documents_are_refused(): void
+    public function test_damaged_and_oversized_documents_are_refused(): void
     {
         $bomb = "\x89PNG\r\n\x1a\n".pack('N', 13).'IHDR'.pack('NNC5', 60000, 60000, 8, 2, 0, 0, 0).pack('N', 0);
 
-        $this->assertRefused(UploadedFile::fake()->createWithContent('a.pdf', '%PDF-1.4 nothing here'), 'damaged');
-        $this->assertRefused(new UploadedFile(base_path('tests/Fixtures/password.pdf'), 'a.pdf', test: true), 'protected');
+        // The browser opens PDFs. One it could not open arrives without a page count.
+        foreach ([[], ['pages' => 0], ['pages' => -3]] as $claim) {
+            $this->post("{$this->url}/files", ['file' => $this->pdf(), ...$claim])->assertSessionHasErrors('file');
+        }
+        $this->post("{$this->url}/files", ['file' => $this->pdf(), 'pages' => 'many'])->assertSessionHasErrors('pages');
         $this->assertRefused($this->pdf(501), 'more than 500 pages');
         $this->assertRefused(UploadedFile::fake()->createWithContent('a.png', $bomb), 'too large');
         config(['proxex.uploads.max_file_bytes' => 1024 * 1024]);

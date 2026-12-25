@@ -1,6 +1,6 @@
 # Architecture
 
-One Laravel 12 application serves the customer pages and the shop's pages through Inertia and Vue 3. MySQL holds business records, Redis holds sessions, cache and queues, and a private disk holds documents while they exist.
+One Laravel 12 application serves the customer pages and the shop's pages through Inertia and Vue 3. MySQL or MariaDB holds business records, sessions, cache and queues, and a private disk holds documents while they exist.
 
 ## Shop isolation
 
@@ -28,7 +28,7 @@ Scanning a code creates a `print_sessions` row and a cookie holding its token. T
 
 ## A document's life
 
-1. `DocumentInspector` decides what the file is from its contents. PDFs are read by `pdfinfo` in a separate process with memory and time limits. Images are decoded and saved again.
+1. `DocumentInspector` decides what the file is from its contents. The server never opens a PDF: the customer's browser counts its pages and refuses damaged or protected ones, and the server only checks that the file is a PDF. A false page count spoils nothing but that customer's own order. Images are decoded and saved again.
 2. `AddDocument` writes the database row, with its deadline, before the file. A crash can therefore never leave a file that nothing knows about.
 3. `DocumentVault` encrypts it with its own key. It is the only class that touches the disk.
 4. `DocumentResponse` sends it back decrypted. The customer's address for it is signed, lasts 2 minutes, and also needs the session cookie and a file that is still accessible.

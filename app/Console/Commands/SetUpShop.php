@@ -14,12 +14,16 @@ use Illuminate\Validation\Rules\Password;
 /** Creates the shop, its QR code and the one account that runs it. No web page can do this. */
 class SetUpShop extends Command
 {
-    protected $signature = 'proxex:setup';
+    protected $signature = 'proxex:setup {--check : Only tell whether the shop exists}';
 
     protected $description = 'Create your shop and the account to sign in with';
 
     public function handle(AuditLogger $audit, IssueQrCode $issueQrCode): int
     {
+        if ($this->option('check')) {
+            return Shop::withTrashed()->exists() ? self::SUCCESS : self::FAILURE;
+        }
+
         if (! $this->input->isInteractive()) {
             $this->error('Run this command in a terminal. The password is typed in, so it never lands in shell history.');
 

@@ -8,10 +8,10 @@ use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Facades\Redis;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\Mailer\SentMessage;
 use Tests\TestCase;
@@ -56,13 +56,12 @@ class PasswordLinkTest extends TestCase
 
     public function test_the_email_survives_the_real_queue_and_stays_encrypted_in_it(): void
     {
-        $queue = 'test-'.uniqid();
-        config(['queue.default' => 'redis', 'queue.connections.redis.queue' => $queue]);
+        config(['queue.default' => 'database']);
         $user = User::factory()->create();
 
         $user->notify(new ResetPassword('reset-token'));
 
-        $waiting = implode('', Redis::connection()->lrange("queues:{$queue}", 0, -1));
+        $waiting = implode('', DB::table('jobs')->pluck('payload')->all());
         $this->assertNotSame('', $waiting);
         $this->assertStringNotContainsString('reset-token', $waiting);
 

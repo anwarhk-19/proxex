@@ -121,8 +121,7 @@ class DeletionEngineTest extends TestCase
 
     public function test_a_broken_queue_stops_neither_uploads_nor_deletions(): void
     {
-        config(['queue.default' => 'redis', 'database.redis.default.port' => 1]);
-        app('redis')->purge('default');
+        config(['queue.default' => 'database', 'queue.connections.database.table' => 'missing']);
 
         $file = $this->sendOrder();
         $this->travelTo($file->expires_at->addMinutes(3));

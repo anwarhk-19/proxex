@@ -24,7 +24,7 @@ Route::controller(AdController::class)->group(function () {
     Route::get('ads.txt', 'sellers')->withoutMiddleware('web')->name('ads.sellers');
 });
 
-// Without sessions, which need Redis.
+// Without sessions, so it still answers when they fail.
 Route::get('up/deletions', DeletionHealthController::class)->withoutMiddleware('web')->middleware('throttle:30,1')->name('health.deletions');
 
 /*

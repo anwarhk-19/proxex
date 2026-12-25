@@ -38,7 +38,11 @@ class AddDocument
         private readonly ShopContext $context,
     ) {}
 
-    public function handle(Shop $shop, PrintSession $session, UploadedFile $upload): PrintFile
+    /**
+     * @param  int|null  $pages  of a PDF, as the customer's browser counted them
+     * @param  bool  $isLandscape  whether that PDF is wide
+     */
+    public function handle(Shop $shop, PrintSession $session, UploadedFile $upload, ?int $pages = null, bool $isLandscape = false): PrintFile
     {
         // A customer must stay able to delete a file for as long as it can exist.
         $sessionEnds = ($session->created_at ?? now())->addMinutes((int) config('proxex.session.max_minutes'));
@@ -47,7 +51,7 @@ class AddDocument
             throw new RejectedDocument('This session is about to end. Scan the shop’s QR code again to start a new one.');
         }
 
-        $document = $this->inspector->inspect($upload);
+        $document = $this->inspector->inspect($upload, $pages, $isLandscape);
 
         try {
             // The row comes first. If the server stops halfway, a file on disk always has

@@ -26,3 +26,30 @@ export async function openPdf(blob: Blob): Promise<{ pdf: PDFDocumentProxy; clos
     });
     return { pdf: await task.promise, close: () => void task.destroy() };
 }
+
+/**
+ * Opens a PDF on the customer's own device before it is sent. The server never opens one.
+ * Throws an Error whose message can be shown.
+ */
+export async function inspectPdf(file: File): Promise<{ pages: number; landscape: boolean }> {
+    let opened;
+    try {
+        opened = await openPdf(file);
+    } catch (error) {
+        throw new Error(
+            (error as Error).name === 'PasswordException'
+                ? 'This PDF has a password. Remove it and try again.'
+                : 'This PDF could not be opened. It may be damaged.',
+            { cause: error },
+        );
+    }
+    try {
+        // Null means that everything is allowed. 4 is the PDF format's own number for printing.
+        const allowed = await opened.pdf.getPermissions();
+        if (allowed && !allowed.has(4)) throw new Error('This PDF doesn’t allow printing. Remove that restriction and try again.');
+        const { width, height } = (await opened.pdf.getPage(1)).getViewport({ scale: 1 });
+        return { pages: opened.pdf.numPages, landscape: width > height };
+    } finally {
+        opened.close();
+    }
+}

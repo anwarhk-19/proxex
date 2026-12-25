@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\Shop;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\PendingCommand;
 use Tests\TestCase;
 
 class SetUpShopTest extends TestCase
@@ -37,10 +38,26 @@ class SetUpShopTest extends TestCase
         $this->assertDatabaseCount('users', 0);
     }
 
+    public function test_a_forgotten_password_can_be_replaced_from_the_terminal(): void
+    {
+        $owner = Shop::factory()->create()->owner;
+        $answer = fn (string $password): PendingCommand => $this->artisan('proxex:password')
+            ->expectsQuestion("New password for {$owner->email} (at least 12 characters)", $password)
+            ->expectsQuestion('Password again', $password);
+
+        $answer('short')->assertFailed();
+        $answer('correct horse battery')->assertSuccessful();
+
+        $this->post('/login', ['email' => $owner->email, 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->post('/login', ['email' => $owner->email, 'password' => 'correct horse battery'])->assertRedirect('/orders');
+    }
+
     public function test_there_is_only_one_shop(): void
     {
+        $this->artisan('proxex:setup --check')->assertFailed();
         Shop::factory()->create();
 
+        $this->artisan('proxex:setup --check')->assertSuccessful();
         $this->artisan('proxex:setup')->assertFailed();
         $this->assertSame(1, User::query()->count());
     }

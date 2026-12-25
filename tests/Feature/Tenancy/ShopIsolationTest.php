@@ -143,7 +143,7 @@ class ShopIsolationTest extends TestCase
 
     public function test_the_context_does_not_leak_into_the_next_job(): void
     {
-        config(['queue.default' => 'redis', 'queue.connections.redis.queue' => 'test-'.uniqid()]);
+        config(['queue.default' => 'database']);
         ContextProbe::$seen = [];
         ContextProbe::dispatch($this->shopA->id);
         ContextProbe::dispatch(null);

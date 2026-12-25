@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/** Deletes one document. It carries ids only, so nothing private reaches Redis. */
+/** Deletes one document. It carries ids only, so nothing private reaches the queue. */
 class EraseDocument implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;

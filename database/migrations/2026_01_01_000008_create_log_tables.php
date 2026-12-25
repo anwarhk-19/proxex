@@ -26,7 +26,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('attempts')->default(0);
             $table->unsignedSmallInteger('objects_deleted')->default(0);
             $table->string('error_code', 60)->nullable();
-            $table->timestamp('due_at');
+            $table->dateTime('due_at');
             $table->timestamp('last_attempt_at')->nullable();
             $table->timestamp('verified_at')->nullable();
             $table->timestamp('alerted_at')->nullable();
@@ -51,7 +51,7 @@ return new class extends Migration
             $table->json('details')->nullable();
             $table->string('ip_address', 45)->nullable();
             $table->string('user_agent')->nullable();
-            $table->timestamp('created_at');
+            $table->dateTime('created_at');
 
             $table->index(['shop_id', 'created_at']);
             $table->index(['action', 'created_at']);

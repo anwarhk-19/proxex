@@ -4,6 +4,7 @@ import BaseButton from '@/Components/BaseButton.vue';
 import FileCard from '@/Components/FileCard.vue';
 import NoticeBanner from '@/Components/NoticeBanner.vue';
 import PreviewDialog from '@/Components/PreviewDialog.vue';
+import { inspectPdf } from '@/documents';
 import { clock, describe, plural } from '@/format';
 import { refresh, send } from '@/http';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
@@ -44,6 +45,16 @@ async function add(files: File[]) {
         }
         uploading.value = { name: file.name, percent: 0, left: files.length - index - 1 };
         const form = new FormData();
+        if (/\.pdf$/i.test(file.name)) {
+            try {
+                const { pages, landscape } = await inspectPdf(file);
+                form.append('pages', String(pages));
+                form.append('landscape', landscape ? '1' : '0');
+            } catch (error) {
+                uploadErrors.value.push(`${file.name}: ${(error as Error).message}`);
+                continue;
+            }
+        }
         form.append('file', file);
         const errors = await send('POST', `${base}/files`, form, (percent) => {
             if (uploading.value) uploading.value.percent = percent;

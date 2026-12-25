@@ -49,9 +49,13 @@ trait PrintsDocuments
         $this->flushSession();
     }
 
-    protected function upload(string $session, ?UploadedFile $file = null): TestResponse
+    /** Sends what the page sends: for a PDF, also the pages the browser counted. */
+    protected function upload(string $session, ?UploadedFile $file = null, ?int $pages = null, bool $landscape = false): TestResponse
     {
-        return $this->from($session)->post("{$session}/files", ['file' => $file ?? $this->pdf()]);
+        $file ??= $this->pdf();
+        $pages ??= substr_count($file->getContent(), '/Type /Page ') ?: 1;
+
+        return $this->from($session)->post("{$session}/files", ['file' => $file, 'pages' => $pages, 'landscape' => $landscape]);
     }
 
     protected function latestFile(): PrintFile
