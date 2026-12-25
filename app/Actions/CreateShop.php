@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Enums\ShopStatus;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
+use App\Models\PlatformSetting;
 use App\Models\PrintSetting;
 use App\Models\Shop;
 use App\Models\ShopBranch;
@@ -38,6 +39,7 @@ class CreateShop
                 'owner_id' => $user->id,
                 'slug' => $this->uniqueSlug($shop->name),
                 'status' => ShopStatus::Pending,
+                'currency' => PlatformSetting::current()->currency,
             ])->save();
 
             $this->context->runFor($shop, function () use ($shop, $admin): void {

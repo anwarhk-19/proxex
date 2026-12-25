@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import BaseButton from '@/Components/BaseButton.vue';
+import PlanUsage from '@/Components/PlanUsage.vue';
 import ShopProfileForm from '@/Components/ShopProfileForm.vue';
+import { calendarDay, planPrice, subscriptionStatus } from '@/format';
 import AppLayout from '@/Layouts/AppLayout.vue';
-import type { SharedProps, ShopProfile } from '@/types';
+import type { SharedProps, ShopProfile, Subscription, Usage } from '@/types';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
-defineProps<{ profile: ShopProfile; logo: string | null; timezones: string[] }>();
+defineProps<{ subscription: Subscription | null; usage: Usage[]; profile: ShopProfile; logo: string | null; timezones: string[] }>();
 
 const base = `/shops/${usePage<SharedProps>().props.shop!.id}/profile`;
 const picker = ref<HTMLInputElement>();
@@ -49,6 +51,14 @@ function send(event: Event) {
             <section>
                 <h2 class="mb-5 text-lg font-semibold">Details</h2>
                 <ShopProfileForm :profile="profile" :timezones="timezones" :action="base" />
+            </section>
+            <section v-if="subscription">
+                <h2 class="mb-1 text-lg font-semibold">Your plan</h2>
+                <p class="mb-5" :class="subscription.status === 'past_due' ? 'text-danger' : 'text-ink-soft'">
+                    {{ subscription.plan }}, {{ planPrice(subscription) }}. {{ subscriptionStatus[subscription.status] }},
+                    {{ subscription.status === 'past_due' ? 'since' : 'until' }} {{ calendarDay(subscription.endsAt) }}.
+                </p>
+                <PlanUsage :usage="usage" />
             </section>
         </div>
     </AppLayout>

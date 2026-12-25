@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Shop;
 
 use App\Actions\SaveShopLogo;
+use App\Billing\PlanLimits;
 use App\Http\Requests\SaveShopProfileRequest;
 use App\Models\Shop;
 use App\Support\AuditLogger;
 use App\Support\ShopData;
+use App\Support\SubscriptionData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -19,13 +21,15 @@ class ProfileController
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
-    public function edit(Shop $shop): Response
+    public function edit(Shop $shop, PlanLimits $limits): Response
     {
         Gate::authorize('updateProfile', $shop);
 
         return Inertia::render('Shop/Profile', [
             'profile' => ShopData::profile($shop),
             'logo' => ShopData::logoUrl($shop),
+            'subscription' => SubscriptionData::subscription($limits->subscription($shop)),
+            'usage' => $limits->usage($shop),
             'timezones' => timezone_identifiers_list(),
         ]);
     }

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import BaseButton from '@/Components/BaseButton.vue';
+import ShopSubscription from '@/Components/ShopSubscription.vue';
 import ShopProfileForm from '@/Components/ShopProfileForm.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import TextField from '@/Components/TextField.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
-import type { ShopProfile } from '@/types';
+import type { Plan, ShopProfile, Subscription, Usage } from '@/types';
 import { router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
@@ -24,6 +25,10 @@ const props = defineProps<{
     owner: { name: string; email: string; hasJoined: boolean };
     counts: { employees: number; qrCodes: number };
     branches: Branch[];
+    subscription: Subscription | null;
+    usage: Usage[];
+    plans: Plan[];
+    trialDays: number;
     timezones: string[];
 }>();
 
@@ -102,6 +107,8 @@ const created = new Date(props.details.createdAt).toLocaleDateString(undefined, 
                     Resend invitation
                 </BaseButton>
             </section>
+
+            <ShopSubscription :action="`${base}/subscription`" :subscription="subscription" :usage="usage" :plans="plans" :trial-days="trialDays" />
 
             <section>
                 <div class="mb-4 flex items-center justify-between gap-4">

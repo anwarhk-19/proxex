@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ShopStatus;
+use App\Enums\SubscriptionStatus;
 use App\Models\Concerns\HasPublicId;
 use Database\Factories\ShopFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -99,5 +100,11 @@ class Shop extends Model
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class);
+    }
+
+    /** @return HasOne<Subscription, $this> the running one. The database allows only one. */
+    public function subscription(): HasOne
+    {
+        return $this->hasOne(Subscription::class)->whereIn('status', [SubscriptionStatus::Trialing, SubscriptionStatus::Active, SubscriptionStatus::PastDue]);
     }
 }

@@ -9,7 +9,7 @@ import { computed } from 'vue';
 
 const props = defineProps<{
     currency: string;
-    isOpen: boolean;
+    closedBecause: string | null;
     counts: { new: number; pending: number; printing: number };
     today: { received: number; completed: number; cancelled: number };
     /** Null for staff who may not see reports. */
@@ -34,14 +34,8 @@ const day = computed(() => [
 </script>
 
 <template>
-    <AppLayout title="Overview" :live="['counts', 'today', 'revenue', 'next', 'isOpen']">
-        <p v-if="!isOpen" class="mb-6 rounded-2xl border border-line p-5">
-            Customers can’t order right now.
-            <template v-if="page.props.permissions?.includes('pricing.manage')">
-                The shop needs to be active, take orders, and have at least one price.
-                <Link :href="`${base}/pricing`" class="font-medium text-brand">Open Pricing</Link>
-            </template>
-        </p>
+    <AppLayout title="Overview" :live="['counts', 'today', 'revenue', 'next', 'closedBecause']">
+        <p v-if="closedBecause" class="mb-6 rounded-2xl border border-line p-5">Customers can’t order right now. {{ closedBecause }}</p>
 
         <section class="mb-8">
             <h2 class="sr-only">Waiting now</h2>

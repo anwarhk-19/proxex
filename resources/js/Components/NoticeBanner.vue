@@ -12,5 +12,7 @@ const page = usePage<SharedProps>();
             <CircleCheck class="size-5 shrink-0" aria-hidden="true" />
             {{ page.props.notice }}
         </p>
+        <!-- A plan's limit can stop a button that has no form to show the message in. -->
+        <p v-if="page.props.errors?.plan" class="mb-6 rounded-xl bg-danger-wash px-4 py-3 text-danger">{{ page.props.errors.plan }}</p>
     </div>
 </template>

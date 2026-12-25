@@ -7,7 +7,7 @@ import type { ShopProfile } from '@/types';
 import { useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
-defineProps<{ timezones: string[] }>();
+const props = defineProps<{ timezones: string[]; timezone: string }>();
 
 const profile = ref<ShopProfile>({
     name: '',
@@ -19,7 +19,7 @@ const profile = ref<ShopProfile>({
     state: '',
     postal_code: '',
     tax_number: '',
-    timezone: 'Asia/Kolkata',
+    timezone: props.timezone,
     brand_color: '',
 });
 const form = useForm({ owner_name: '', owner_email: '' });

@@ -1,4 +1,4 @@
-import type { CustomerOrder, OrderItem } from '@/types';
+import type { CustomerOrder, OrderItem, Plan, Subscription } from '@/types';
 
 export const money = (minor: number, currency: string) =>
     new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(minor / 100);
@@ -46,3 +46,14 @@ export const orderStatus: Record<CustomerOrder['status'], string> = {
 
 export const moment = (iso: string) =>
     new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+export const calendarDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
+
+export const planPrice = ({ price, currency, interval }: Pick<Plan, 'price' | 'currency' | 'interval'>) =>
+    price ? `${money(price, currency)} per ${interval === 'yearly' ? 'year' : 'month'}` : 'free';
+
+export const subscriptionStatus: Record<Subscription['status'], string> = {
+    trialing: 'Free trial',
+    active: 'Active',
+    past_due: 'Payment due',
+};

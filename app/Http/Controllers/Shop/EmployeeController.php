@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Shop;
 use App\Access\ShopMembership;
 use App\Actions\InviteEmployee;
 use App\Actions\SendInvitation;
+use App\Billing\PlanLimits;
 use App\Enums\EmployeePermission;
 use App\Http\Requests\SaveEmployeeRequest;
 use App\Models\Shop;
@@ -93,12 +94,16 @@ class EmployeeController
         return back()->with('notice', 'Changes saved.');
     }
 
-    public function setActive(Request $request, Shop $shop, ShopEmployee $employee): RedirectResponse
+    public function setActive(Request $request, Shop $shop, ShopEmployee $employee, PlanLimits $limits): RedirectResponse
     {
         Gate::authorize('update', $employee);
         $active = (bool) $request->validate(['active' => ['required', 'boolean']])['active'];
 
-        DB::transaction(function () use ($request, $shop, $employee, $active): void {
+        DB::transaction(function () use ($request, $shop, $employee, $active, $limits): void {
+            if ($active && ! $employee->is_active) {
+                $limits->ensureRoomForEmployee($shop);
+            }
+
             $employee->forceFill(['is_active' => $active])->save();
             $this->audit->record($active ? 'employee.reactivated' : 'employee.deactivated', $request->user(), $shop, $employee);
         });

@@ -4,7 +4,7 @@ import { useLive } from '@/live';
 import { chime } from '@/sound';
 import type { SharedProps } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { BellRing, CircleUser, House, LogOut, Printer, QrCode, Settings2, ShieldCheck, Store, Tag, Trash2, Users, X } from 'lucide-vue-next';
+import { BellRing, CircleUser, CreditCard, House, LogOut, Printer, QrCode, ScrollText, Settings2, ShieldCheck, Store, Tag, Trash2, Users, X } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, ref, type Component } from 'vue';
 
 const props = withDefaults(
@@ -73,8 +73,11 @@ const links = computed(() => {
         return [
             link('/admin', 'Overview', House, true),
             link('/admin/shops', 'Shops', Store),
+            link('/admin/subscriptions', 'Subscriptions', CreditCard),
             link('/admin/privacy', 'Privacy', ShieldCheck),
             { ...link('/admin/deletions', 'Deletions', Trash2), alerts: page.props.deletionProblems },
+            link('/admin/audit-log', 'Audit log', ScrollText),
+            link('/admin/settings', 'Settings', Settings2),
             account,
         ];
     }
@@ -124,6 +127,11 @@ const links = computed(() => {
                     Sign out
                 </Link>
             </nav>
+            <p v-if="page.props.support?.email || page.props.support?.phone" class="hidden px-6 pb-5 text-sm text-ink-soft lg:block">
+                Need help?
+                <a v-if="page.props.support.email" :href="`mailto:${page.props.support.email}`" class="block truncate text-brand">{{ page.props.support.email }}</a>
+                <a v-if="page.props.support.phone" :href="`tel:${page.props.support.phone}`" class="block text-brand">{{ page.props.support.phone }}</a>
+            </p>
         </aside>
         <main class="w-full max-w-5xl px-5 py-8 lg:px-10 lg:py-10">
             <header class="mb-8 flex flex-wrap items-end justify-between gap-4">

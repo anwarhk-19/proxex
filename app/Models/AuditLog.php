@@ -27,6 +27,12 @@ class AuditLog extends Model
         return $this->belongsTo(User::class, 'actor_id');
     }
 
+    /** @return BelongsTo<Shop, $this> */
+    public function shop(): BelongsTo
+    {
+        return $this->belongsTo(Shop::class);
+    }
+
     public const UPDATED_AT = null;
 
     protected static function booted(): void

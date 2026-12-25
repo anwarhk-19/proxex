@@ -2,6 +2,7 @@ export interface SharedProps {
     appName: string;
     user: { name: string; email: string; role: 'master_admin' | 'shop_owner' | 'shop_employee' } | null;
     notice: string | null;
+    errors?: Record<string, string>;
     /** Master Admin only: files that should be gone and are not. */
     deletionProblems?: number | null;
     /** Present only inside a shop. */
@@ -9,6 +10,8 @@ export interface SharedProps {
     /** What the page should offer. The server checks every request again. */
     permissions?: string[];
     isOwner?: boolean;
+    /** How shops reach the platform. */
+    support?: { email: string | null; phone: string | null };
     /** Orders nobody has accepted yet. */
     newOrders?: number;
     live?: Live | null;
@@ -99,4 +102,31 @@ export interface ShopOrder extends CustomerOrder {
     branch: string | null;
     sessionReference: string;
     submittedAt: string;
+}
+
+export interface Plan {
+    id: string;
+    name: string;
+    interval: 'monthly' | 'yearly';
+    price: number;
+    currency: string;
+    maxBranches: number | null;
+    maxEmployees: number | null;
+    maxOrders: number | null;
+}
+
+export interface Subscription {
+    plan: string;
+    planId: string;
+    interval: 'monthly' | 'yearly';
+    status: 'trialing' | 'active' | 'past_due';
+    price: number;
+    currency: string;
+    endsAt: string;
+}
+
+export interface Usage {
+    label: string;
+    used: number;
+    limit: number | null;
 }

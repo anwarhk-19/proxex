@@ -28,7 +28,7 @@ class HomeController
 
         return Inertia::render('Shop/Home', [
             'currency' => $shop->currency,
-            'isOpen' => $availability->isOpen($shop),
+            'closedBecause' => fn () => $availability->closedBecause($shop),
             'counts' => $orders->openCounts(...),
             'today' => fn () => $orders->today($shop),
             'revenue' => fn () => $membership->allows(EmployeePermission::ViewReports) ? $orders->revenue($shop) : null,

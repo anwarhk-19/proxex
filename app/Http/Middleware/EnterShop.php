@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Access\ShopMembership;
 use App\Enums\ShopStatus;
+use App\Models\PlatformSetting;
 use App\Models\Shop;
 use App\Models\User;
 use App\Ordering\OrderList;
@@ -39,6 +40,8 @@ class EnterShop
         abort_if($membership === null, 404);
 
         $summary = ['id' => $membership->shop->public_id, 'name' => $membership->shop->name];
+
+        Inertia::share('support', fn () => PlatformSetting::current()->support());
 
         if ($membership->shop->status === ShopStatus::Suspended) {
             return Inertia::render('Shop/Suspended', [

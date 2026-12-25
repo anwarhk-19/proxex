@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Billing\PlanLimits;
 use App\Http\Requests\SaveBranchRequest;
 use App\Models\Shop;
 use App\Models\ShopBranch;
@@ -13,11 +14,12 @@ use Illuminate\Support\Facades\DB;
 /** Branches are created and closed by the Master Admin. Nothing is deleted, because orders refer to them. */
 class BranchController
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly PlanLimits $limits) {}
 
     public function store(SaveBranchRequest $request, Shop $shop): RedirectResponse
     {
         DB::transaction(function () use ($request, $shop): void {
+            $this->limits->ensureRoomForBranch($shop, 'name');
             $branch = ShopBranch::query()->create([...$request->validated(), 'is_primary' => false, 'is_active' => true]);
             $this->audit->record('branch.created', $request->user(), $shop, $branch);
         });
@@ -42,6 +44,11 @@ class BranchController
         DB::transaction(function () use ($request, $shop, $branch, $active): void {
             $branch = ShopBranch::query()->lockForUpdate()->findOrFail($branch->id);
             abort_if($branch->is_primary && ! $active, 409);
+
+            if ($active && ! $branch->is_active) {
+                $this->limits->ensureRoomForBranch($shop);
+            }
+
             $branch->update(['is_active' => $active]);
             $this->audit->record($active ? 'branch.opened' : 'branch.closed', $request->user(), $shop, $branch);
         });

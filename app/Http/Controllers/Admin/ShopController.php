@@ -4,17 +4,22 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\CreateShop;
 use App\Actions\SendInvitation;
+use App\Billing\PlanLimits;
 use App\Enums\QrCodeStatus;
 use App\Enums\ShopStatus;
 use App\Http\Requests\CreateShopRequest;
 use App\Http\Requests\SaveShopProfileRequest;
+use App\Models\Plan;
+use App\Models\PlatformSetting;
 use App\Models\QrCode;
 use App\Models\Shop;
 use App\Models\ShopBranch;
 use App\Models\ShopEmployee;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Support\AuditLogger;
 use App\Support\ShopData;
+use App\Support\SubscriptionData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,7 +62,7 @@ class ShopController
 
     public function create(): Response
     {
-        return Inertia::render('Admin/Shops/Create', ['timezones' => timezone_identifiers_list()]);
+        return Inertia::render('Admin/Shops/Create', ['timezones' => timezone_identifiers_list(), 'timezone' => PlatformSetting::current()->timezone]);
     }
 
     public function store(CreateShopRequest $request, CreateShop $create): RedirectResponse
@@ -72,7 +77,7 @@ class ShopController
         return redirect()->route('admin.shops.show', $shop)->with('notice', 'Shop created. Activate it when it is ready to take orders.');
     }
 
-    public function show(Shop $shop): Response
+    public function show(Shop $shop, PlanLimits $limits): Response
     {
         return Inertia::render('Admin/Shops/Show', [
             'details' => [
@@ -91,6 +96,10 @@ class ShopController
                 'employees' => ShopEmployee::query()->where('is_active', true)->count(),
                 'qrCodes' => QrCode::query()->where('status', QrCodeStatus::Active)->count(),
             ],
+            'subscription' => SubscriptionData::subscription(Subscription::query()->live()->with('plan')->first()),
+            'usage' => $limits->usage($shop),
+            'plans' => Plan::query()->where('is_active', true)->orderBy('price_minor')->get()->map(SubscriptionData::plan(...)),
+            'trialDays' => PlatformSetting::current()->trial_days,
             'branches' => ShopBranch::query()->orderByDesc('is_primary')->orderBy('name')->get()
                 ->map(fn (ShopBranch $branch) => [
                     'id' => $branch->public_id,

@@ -2,7 +2,7 @@
 
 A QR-based printing platform for print shops. A customer scans a shop's QR code, uploads documents in the browser and orders prints. Documents are stored temporarily and deleted on a schedule that only the Master Admin controls.
 
-**Status: Phase 7 of 10.** Shops can run orders from a live dashboard, and documents are deleted, checked and monitored automatically. Payments, reports and the rest of the Master Admin dashboard are still to come, and so is the final security review, so do not open it to real customers. See [docs/phases.md](docs/phases.md).
+**Status: Phase 8 of 10.** Shops run orders from a live dashboard, documents are deleted, checked and monitored automatically, and the Master Admin runs the platform from its own dashboard. Payments and reports are still to come, and so is the final security review, so do not open it to real customers. See [docs/phases.md](docs/phases.md).
 
 ## Requirements
 

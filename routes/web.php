@@ -68,6 +68,12 @@ Route::middleware('signed-in')->group(function () {
 
     Route::middleware('master-admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', Admin\HomeController::class)->name('home');
+        Route::get('audit-log', Admin\AuditLogController::class)->name('audit-log');
+        Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
+        Route::get('subscriptions', [Admin\SubscriptionController::class, 'index'])->name('subscriptions.index');
+        Route::post('plans', [Admin\SubscriptionController::class, 'storePlan'])->name('plans.store');
+        Route::put('plans/{plan}', [Admin\SubscriptionController::class, 'updatePlan'])->name('plans.update');
         Route::get('privacy', [Admin\PrivacyController::class, 'edit'])->name('privacy.edit');
         Route::put('privacy', [Admin\PrivacyController::class, 'update'])->name('privacy.update');
         Route::get('deletions', [Admin\DeletionController::class, 'index'])->name('deletions.index');
@@ -84,6 +90,13 @@ Route::middleware('signed-in')->group(function () {
                 Route::post('activate', 'activate')->name('activate');
                 Route::post('suspend', 'suspend')->name('suspend');
                 Route::post('invitation', 'resendInvitation')->middleware('throttle:invitations')->name('invitation');
+
+                Route::controller(Admin\SubscriptionController::class)->prefix('subscription')->name('subscription.')->group(function () {
+                    Route::post('/', 'start')->name('start');
+                    Route::put('/', 'changePlan')->name('change');
+                    Route::post('renew', 'renew')->name('renew');
+                    Route::delete('/', 'cancel')->name('cancel');
+                });
 
                 Route::controller(Admin\BranchController::class)->prefix('branches')->name('branches.')->group(function () {
                     Route::post('/', 'store')->name('store');

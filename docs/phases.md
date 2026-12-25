@@ -9,8 +9,8 @@
 | 5 | Document preview and printing | Done |
 | 6 | Shop dashboard and real-time notifications | Done |
 | 7 | Privacy and automatic deletion engine | Done |
-| 8 | Master Admin dashboard | Next |
-| 9 | Payments and reports | |
+| 8 | Master Admin dashboard | Done |
+| 9 | Payments and reports | Next |
 | 10 | Security testing and deployment | |
 
 ## Phase 1
@@ -160,3 +160,26 @@ Decisions:
 - **The Master Admin can retry a deletion but not delete a file early,** and sees no file names.
 - **Deletion does not depend on Redis.** If the queue is down, the scheduler does the work up to about three minutes late. Access still ends at the deadline.
 - **Proof of deletion is kept permanently.** It holds the shop, order number, reason and times.
+
+## Phase 8
+
+Delivered:
+
+- An overview with shop and order numbers, orders per day, the value printed per month, subscription revenue, the busiest shops, and links to anything that needs attention
+- Plans with a price and limits on branches, employees and monthly orders
+- Each shop's subscription: start with or without a trial, change plan, renew and cancel
+- An audit log with a search by shop, person, kind of action and date
+- Platform settings: support contact, time zone, currency, trial and grace days, whether shops need a subscription, and a switch that pauses new orders everywhere
+
+Decisions:
+
+- **Limits stop new things only.** A shop that goes over a limit keeps its branches and employees, can print the orders it has, and its customers can still delete their files.
+- **Shops without a subscription work with no limits** until the Master Admin requires one in the settings. Turning that on stops shops without one from taking orders at once.
+- **Dates decide, not the scheduler.** A subscription stops counting when its grace days are over, even if the hourly job has not marked it.
+- **A shop keeps the price it agreed to.** A plan's new price reaches a shop only when its plan is changed. New limits reach every shop on the plan at once.
+- **Renewing is done by hand** once the shop has paid. Nothing records the payment itself until Phase 9.
+- **Revenue is not payments yet.** The overview shows what printed orders were worth and what subscriptions are worth per month. Amounts in other currencies are left out, never added together.
+- **Order limits can be passed by a few orders** when customers send at the same moment.
+- **Upload limits stay in the server's configuration,** because PHP and Nginx must be changed with them.
+
+Left for Phase 9: recorded payments, refunds and reports.

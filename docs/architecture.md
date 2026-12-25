@@ -99,6 +99,14 @@ Customers can always delete their files. Shops can never download or delete them
 - Token columns compare case-sensitively. MySQL's default does not, which would weaken them.
 - References such as `PX-7KQ2M9XD` are labels for people. They never grant access.
 
+## Subscriptions and platform settings
+
+`PlanLimits` answers what a shop's subscription allows, and `ManageSubscription` makes every change to one. Both the customer pages and the shop's home page ask `ShopAvailability` whether a shop can take orders, so a paused platform, an ended subscription and a used-up order limit all work the same way.
+
+`platform_settings` holds one row. Retention is kept apart, in `privacy_settings`, with stricter rules.
+
+`PlatformStats` returns only counts and totals. Days and months follow the platform's time zone.
+
 ## Limits to be honest about
 
 - Deleting a file through the application does not prove that an SSD physically erased it. Each file is encrypted with its own key, so destroying the key makes leftover blocks unreadable.
