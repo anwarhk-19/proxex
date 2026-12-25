@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\PrintOrderStatus;
 use App\Models\PrintFile;
 use App\Models\PrintOrder;
 use App\Models\User;
@@ -27,7 +28,8 @@ class PrintFilePolicy
         // The file says which shop to look in; the order policy decides whether the user belongs there.
         $order = $this->context->runPlatformWide(fn () => PrintOrder::query()->find($file->print_order_id));
 
-        return $order !== null && $order->submitted_at !== null && $user->can('view', $order);
+        return $order !== null && $order->submitted_at !== null
+            && $order->status !== PrintOrderStatus::Cancelled && $user->can('view', $order);
     }
 
     public function print(User $user, PrintFile $file): bool

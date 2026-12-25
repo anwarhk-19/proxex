@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Enums\PrintJobStatus;
 use App\Enums\PrintOrderStatus;
+use App\Models\Printer;
 use App\Models\PrintFile;
 use App\Models\PrintJob;
 use App\Models\PrintOrder;
@@ -17,9 +18,9 @@ class StartPrinting
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
-    public function handle(PrintOrder $order, User $operator): PrintJob
+    public function handle(PrintOrder $order, User $operator, ?Printer $printer = null): PrintJob
     {
-        return DB::transaction(function () use ($order, $operator): PrintJob {
+        return DB::transaction(function () use ($order, $operator, $printer): PrintJob {
             $order = PrintOrder::query()->lockForUpdate()->findOrFail($order->id);
 
             if ($order->status === PrintOrderStatus::Printing) {
@@ -38,6 +39,7 @@ class StartPrinting
             $job->forceFill([
                 'shop_id' => $order->shop_id,
                 'print_order_id' => $order->id,
+                'printer_id' => $printer?->id,
                 'operator_id' => $operator->id,
                 'status' => PrintJobStatus::Printing,
                 'started_at' => now(),

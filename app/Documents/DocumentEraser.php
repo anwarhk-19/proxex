@@ -5,8 +5,10 @@ namespace App\Documents;
 use App\Enums\DeletionStatus;
 use App\Enums\DeletionTrigger;
 use App\Enums\PrintFileStatus;
+use App\Events\OrderChanged;
 use App\Models\DeletionLog;
 use App\Models\PrintFile;
+use App\Models\PrintOrder;
 use App\Ordering\OrderFiles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -65,6 +67,7 @@ class DocumentEraser
                 'objects_deleted' => $log->objects_deleted + $removed,
                 'error_code' => null,
             ])->save();
+            $this->announce($file);
         });
 
         return true;
@@ -115,6 +118,7 @@ class DocumentEraser
         DB::transaction(function () use ($file, $code): void {
             $file->forceFill(['status' => PrintFileStatus::DeletionFailed])->save();
             $this->log($file)->forceFill(['status' => DeletionStatus::Failed, 'error_code' => $code])->save();
+            $this->announce($file);
         });
 
         Log::error('A document could not be deleted. Access is revoked and deletion will be retried.', [
@@ -123,6 +127,16 @@ class DocumentEraser
         ]);
 
         return false;
+    }
+
+    /** Open pages show whether the file is really gone. */
+    private function announce(PrintFile $file): void
+    {
+        $order = $file->print_order_id === null ? null : PrintOrder::query()->find($file->print_order_id);
+
+        if ($order !== null) {
+            OrderChanged::announce($order);
+        }
     }
 
     private function log(PrintFile $file): DeletionLog

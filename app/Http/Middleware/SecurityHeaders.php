@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\LiveConnection;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -37,7 +38,7 @@ class SecurityHeaders
                 "style-src 'self' 'unsafe-inline'",
                 "img-src 'self' data: blob:",
                 "font-src 'self'",
-                "connect-src 'self'",
+                trim("connect-src 'self' ".LiveConnection::origin($request)),
                 "worker-src 'self' blob:",
                 "object-src 'none'",
                 "base-uri 'self'",

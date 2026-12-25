@@ -25,6 +25,13 @@ return [
     // A single order above this must be arranged at the counter.
     'max_order_minor' => 10_000_000,
 
+    // Where browsers reach Reverb. Empty means the same host and port as the page, which is
+    // right when Nginx passes /app on to it. Local development uses port 8080 directly.
+    'live' => [
+        'host' => env('REVERB_PUBLIC_HOST'),
+        'port' => env('REVERB_PUBLIC_PORT'),
+    ],
+
     'malware' => [
         // For example unix:///var/run/clamav/clamd.ctl or tcp://127.0.0.1:3310.
         // Empty means uploads are not scanned. When set, uploads fail if it cannot be reached.

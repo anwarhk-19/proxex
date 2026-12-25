@@ -6,29 +6,43 @@ import { clock, copies, labels, money, plural } from '@/format';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { PAGES_PER_PART, printItem } from '@/printing';
 import type { OrderItem, SharedProps, ShopOrder } from '@/types';
-import { Link, router, usePage, usePoll } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, CircleCheck, Eye, FileText, Image, Printer } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 
 const props = defineProps<{
-    order: ShopOrder & { sessionReference: string };
+    order: ShopOrder;
+    canDecide: boolean;
     pages: Record<string, number[]>;
-    job: { operator: string | null; startedAt: string; failure: string | null } | null;
+    job: { operator: string | null; printer: string | null; startedAt: string; failure: string | null } | null;
+    printers: { id: string; name: string; location: string | null; color: boolean; duplex: boolean; papers: string[] }[];
     failures: { value: string; label: string }[];
     currency: string;
 }>();
 
 const base = `/shops/${usePage<SharedProps>().props.shop!.id}/orders`;
 const url = `${base}/${props.order.id}`;
-// Notices quickly when the customer deletes a file or time runs out.
-usePoll(5000, { only: ['order', 'pages', 'job'] });
 
 const openUrl = (item: OrderItem) => `${url}/files/${item.fileId}/open`;
 const viewingKey = ref<string | null>(null);
 const viewing = computed(() => props.order.items.find((item) => item.key === viewingKey.value && item.fileId));
 
 const canStart = computed(() => ['pending', 'accepted', 'failed'].includes(props.order.status) && props.order.deadline !== null);
+const canCancel = computed(() => props.canDecide && ['pending', 'accepted', 'failed'].includes(props.order.status));
 const isPrinting = computed(() => props.order.status === 'printing');
+
+/** What this order needs that the printer, as described in Printers, does not have. */
+const missing = (printer: (typeof props.printers)[number]) => {
+    const items = props.order.items.filter((item) => item.fileId).map((item) => item.options);
+    return [
+        ...[...new Set(items.map((item) => item.paper_size))].filter((size) => !printer.papers.includes(size)).map((size) => labels[size]),
+        ...(!printer.color && items.some((item) => item.color_mode === 'color') ? ['colour'] : []),
+        ...(!printer.duplex && items.some((item) => item.sides === 'double') ? ['both sides'] : []),
+    ];
+};
+// The list starts with the default printer.
+const printerId = ref((props.printers.find((printer) => !missing(printer).length) ?? props.printers[0])?.id ?? '');
+const printer = computed(() => props.printers.find((option) => option.id === printerId.value));
 
 /** Long documents need more than one print dialog. */
 const parts = (item: OrderItem) =>
@@ -78,6 +92,9 @@ onBeforeUnmount(() => stop?.abort());
 const sending = ref(false);
 const failing = ref(false);
 const failure = ref('');
+const cancel = () => {
+    if (window.confirm(`Cancel ${props.order.reference}? The customer is told, and you can’t open the files any more.`)) post('cancel');
+};
 const post = (path: string, data: Record<string, string | boolean> = {}) =>
     router.post(`${url}/${path}`, data, {
         preserveScroll: true,
@@ -104,7 +121,7 @@ const settings = (item: OrderItem) => [
 </script>
 
 <template>
-    <AppLayout :title="order.reference" :text="`Sent ${clock(order.submittedAt)}, session ${order.sessionReference}${order.branch ? `, ${order.branch}` : ''}`">
+    <AppLayout :live="['order', 'pages', 'job', 'printers']" :every-seconds="5" :title="order.reference" :text="`Sent ${clock(order.submittedAt)}, session ${order.sessionReference}${order.branch ? `, ${order.branch}` : ''}`">
         <template #action>
             <Link :href="base" class="inline-flex h-11 items-center gap-2 font-medium text-brand">
                 <ArrowLeft class="size-5" aria-hidden="true" /> All orders
@@ -119,15 +136,34 @@ const settings = (item: OrderItem) => [
                         <span class="text-lg font-semibold tabular-nums">{{ money(order.total, currency) }}</span>
                     </div>
                     <p class="mt-2 text-ink-soft" role="status">
-                        <template v-if="order.deadline">Files are deleted at {{ clock(order.deadline) }}.</template>
+                        <template v-if="order.status === 'cancelled'">Cancelled. The files are closed to the shop and deleted on time.</template>
+                        <template v-else-if="order.deadline">Files are deleted at {{ clock(order.deadline) }}.</template>
+                        <template v-else-if="order.items.some((item) => !item.isErased)">Nobody can open the files any more. They are being deleted.</template>
                         <template v-else>The files are deleted and can’t be opened any more.</template>
-                        <template v-if="isPrinting && job"> Started by {{ job.operator }} at {{ clock(job.startedAt) }}.</template>
+                        <template v-if="isPrinting && job"> Started by {{ job.operator }} at {{ clock(job.startedAt) }}{{ job.printer ? ` on ${job.printer}` : '' }}.</template>
                         <template v-if="order.status === 'failed' && job?.failure"> Last attempt: {{ job.failure.toLowerCase() }}.</template>
                     </p>
                 </div>
-                <BaseButton v-if="canStart" :busy="sending" @click="post('print')">
-                    <Printer class="size-5" aria-hidden="true" /> {{ order.status === 'failed' ? 'Try again' : 'Start printing' }}
-                </BaseButton>
+                <div class="flex flex-wrap gap-3">
+                    <BaseButton v-if="canCancel" variant="danger" :busy="sending" @click="cancel">Cancel order</BaseButton>
+                    <BaseButton v-if="canDecide && order.status === 'pending'" variant="secondary" :busy="sending" @click="post('accept')">Accept</BaseButton>
+                    <BaseButton v-if="canStart" :busy="sending" @click="post('print', printerId ? { printer: printerId } : {})">
+                        <Printer class="size-5" aria-hidden="true" /> {{ order.status === 'failed' ? 'Try again' : 'Start printing' }}
+                    </BaseButton>
+                </div>
+            </div>
+
+            <div v-if="canStart && printers.length" class="mt-5 border-t border-line pt-5">
+                <label for="printer" class="mb-1.5 block text-sm font-medium">Printer</label>
+                <select id="printer" v-model="printerId" class="h-11 w-full max-w-sm rounded-xl border border-line bg-white px-3">
+                    <option v-for="option in printers" :key="option.id" :value="option.id">
+                        {{ option.name }}{{ option.location ? `, ${option.location}` : '' }}
+                    </option>
+                </select>
+                <p v-if="printer && missing(printer).length" class="mt-2 text-sm text-danger">
+                    This printer isn’t set up for {{ missing(printer).join(' or ') }}.
+                </p>
+                <p v-else class="mt-2 text-sm text-ink-soft">For your records. Choose the same printer in the print dialog.</p>
             </div>
 
             <div v-if="isPrinting" class="mt-5 border-t border-line pt-5">
@@ -163,7 +199,7 @@ const settings = (item: OrderItem) => [
                 <div class="flex flex-wrap items-start gap-4">
                     <component :is="item.format === 'pdf' ? FileText : Image" class="mt-0.5 size-6 shrink-0 text-brand" aria-hidden="true" />
                     <div class="min-w-48 flex-1">
-                        <h2 class="font-semibold break-words" :class="{ 'text-ink-soft': !item.fileId }">{{ item.name ?? 'File deleted' }}</h2>
+                        <h2 class="font-semibold break-words" :class="{ 'text-ink-soft': !item.fileId }">{{ item.name ?? (order.status === 'cancelled' ? 'File closed' : item.isErased ? 'File deleted' : 'File being deleted') }}</h2>
                         <p class="text-sm text-ink-soft">
                             {{ item.format.toUpperCase() }}, {{ plural(item.pageCount, 'page') }}, {{ money(item.amount, currency) }}
                         </p>

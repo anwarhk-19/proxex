@@ -7,8 +7,8 @@
 | 3 | Shop management and QR generation | Done |
 | 4 | Customer upload portal | Done |
 | 5 | Document preview and printing | Done |
-| 6 | Shop dashboard and real-time notifications | Next |
-| 7 | Privacy and automatic deletion engine | |
+| 6 | Shop dashboard and real-time notifications | Done |
+| 7 | Privacy and automatic deletion engine | Next |
 | 8 | Master Admin dashboard | |
 | 9 | Payments and reports | |
 | 10 | Security testing and deployment | |
@@ -117,3 +117,26 @@ Decisions:
 - **New files start in the document's own orientation.** The customer can change it.
 
 Left for Phase 6: accepting and cancelling orders, search, the other order lists, statistics and live alerts. Until then the pages refresh themselves every few seconds.
+
+## Phase 6
+
+Delivered:
+
+- An overview with work waiting, the next orders to print, today's numbers and revenue
+- Order lists (New, Pending, Printing, Completed, Cancelled), with counts, search by order number and history
+- Accepting and cancelling orders
+- A printer list, a suggested printer for each order, and a record of which one was used
+- Live updates for staff and customers through Reverb, with a new order alert, an optional sound and a counter
+
+Decisions:
+
+- **Pending means accepted but not printed yet,** plus failed prints that can still be tried again. Orders nobody has accepted are New.
+- **Accepting is optional.** Staff can start printing a new order directly.
+- **Cancelling never deletes files,** because a shop may not delete a customer's files. It closes them to the shop at once. The customer can still delete them, and otherwise they go at their normal deadline.
+- **Revenue is the total of printed orders.** It becomes money actually received when Phase 9 adds payments. Only staff who may view reports see it.
+- **Days and months follow the shop's time zone** in the statistics.
+- **Printers are a list for people.** A browser cannot see or choose real printers, so staff still pick one in the print dialog.
+- **Live messages contain an order's id, number and status only.** Pages fetch everything else through a normal, checked request.
+- **Removing an employee stops new connections, not one that is already open.** Until their page closes, they could still receive those three values, but every request the page makes is refused.
+
+Left for Phase 9: payment status on orders and the Reports section.

@@ -43,3 +43,6 @@ export const orderStatus: Record<CustomerOrder['status'], string> = {
     expired: 'Expired',
     deleted: 'Deleted by customer',
 };
+
+export const moment = (iso: string) =>
+    new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });

@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Customer\FileController;
+use App\Http\Controllers\Customer\LiveController;
 use App\Http\Controllers\Customer\PrintController;
 use App\Http\Controllers\Customer\ScanController;
 use App\Http\Controllers\DashboardController;
@@ -26,6 +27,7 @@ Route::middleware('print-session')->prefix('print/{printSession}')->name('custom
     Route::get('/', [PrintController::class, 'show'])->name('show');
     Route::post('order', [PrintController::class, 'submit'])->middleware('throttle:20,1')->name('submit');
     Route::delete('/', [PrintController::class, 'leave'])->name('leave');
+    Route::post('live', LiveController::class)->middleware('throttle:60,1')->name('live');
 
     Route::controller(FileController::class)->prefix('files')->name('files.')->group(function () {
         Route::post('/', 'store')->middleware('throttle:uploads')->name('store');
@@ -92,6 +94,8 @@ Route::middleware('signed-in')->group(function () {
         Route::controller(Shop\OrderController::class)->prefix('orders')->name('orders.')->scopeBindings()->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('{order}', 'show')->name('show');
+            Route::post('{order}/accept', 'accept')->name('accept');
+            Route::post('{order}/cancel', 'cancel')->name('cancel');
             Route::post('{order}/print', 'startPrinting')->name('print');
             Route::post('{order}/print/result', 'recordResult')->name('result');
             Route::get('{order}/files/{file}/open', 'open')->middleware('throttle:300,1')->name('files.open');
@@ -103,6 +107,13 @@ Route::middleware('signed-in')->group(function () {
             Route::put('/', 'update')->name('update');
             Route::post('logo', 'storeLogo')->middleware('throttle:20,1')->name('logo.store');
             Route::delete('logo', 'destroyLogo')->name('logo.destroy');
+        });
+
+        Route::controller(Shop\PrinterController::class)->prefix('printers')->name('printers.')->scopeBindings()->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('{printer}', 'update')->name('update');
+            Route::delete('{printer}', 'destroy')->name('destroy');
         });
 
         Route::get('pricing', [Shop\PricingController::class, 'edit'])->name('pricing.edit');

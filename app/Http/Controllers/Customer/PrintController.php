@@ -16,6 +16,7 @@ use App\Models\PrivacySetting;
 use App\Models\Shop;
 use App\Ordering\CustomerSessions;
 use App\Ordering\ShopAvailability;
+use App\Support\LiveConnection;
 use App\Support\OrderData;
 use App\Support\ShopData;
 use Illuminate\Http\RedirectResponse;
@@ -30,7 +31,7 @@ class PrintController
 {
     public function __construct(private readonly ShopAvailability $availability) {}
 
-    public function show(PrintSession $printSession): Response
+    public function show(Request $request, PrintSession $printSession): Response
     {
         $shop = $this->shop($printSession);
         $settings = PrintSetting::query()->firstOrFail();
@@ -48,6 +49,7 @@ class PrintController
             'message' => $settings->customer_message,
             'isOpen' => $this->availability->isOpen($shop, $printSession->branch_id),
             'currency' => $shop->currency,
+            'live' => LiveConnection::describe($request, LiveConnection::sessionChannel($printSession), route('customer.live', $printSession, absolute: false)),
             'retention' => ['afterPrint' => $policy->after_print_minutes->value, 'unprinted' => $policy->unprinted_minutes->value],
             'limits' => [
                 'fileBytes' => min((int) config('proxex.uploads.max_file_bytes'), (int) UploadedFile::getMaxFilesize()),
@@ -61,7 +63,7 @@ class PrintController
                 'price' => $price->price_per_page_minor,
             ]),
             'draft' => $draft === null ? null : OrderData::present($draft),
-            'orders' => $orders->where('status', '!=', PrintOrderStatus::Uploaded)->values()->map(OrderData::present(...)),
+            'orders' => $orders->where('status', '!=', PrintOrderStatus::Uploaded)->values()->map(fn (PrintOrder $order) => OrderData::present($order)),
         ]);
     }
 

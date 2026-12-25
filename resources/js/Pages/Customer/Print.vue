@@ -6,8 +6,9 @@ import PreviewDialog from '@/Components/PreviewDialog.vue';
 import { clock, describe, money, plural } from '@/format';
 import { refresh, send } from '@/http';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
-import type { Choice, CustomerOrder, OrderItem, Retention, ShopCard } from '@/types';
-import { router, usePoll } from '@inertiajs/vue3';
+import { useLive } from '@/live';
+import type { Choice, CustomerOrder, Live, OrderItem, Retention, ShopCard } from '@/types';
+import { router } from '@inertiajs/vue3';
 import { ShieldCheck, Upload } from 'lucide-vue-next';
 import { computed, reactive, ref } from 'vue';
 
@@ -19,6 +20,7 @@ const props = defineProps<{
     message: string | null;
     isOpen: boolean;
     currency: string;
+    live: Live | null;
     retention: Retention;
     limits: { fileBytes: number; files: number; copies: number };
     choices: Choice[];
@@ -28,7 +30,7 @@ const props = defineProps<{
 
 const base = `/print/${props.sessionId}`;
 // Keeps order status and expired files up to date while the page is open.
-usePoll(15000, { only: ['draft', 'orders', 'isOpen'] });
+useLive(props.live, () => router.reload({ only: ['draft', 'orders', 'isOpen'] }), 15);
 
 const picker = ref<HTMLInputElement>();
 const uploading = ref<{ name: string; percent: number; left: number } | null>(null);
@@ -100,7 +102,7 @@ const statusText = (order: CustomerOrder) =>
         printing: 'Printing now.',
         completed: 'Printed. Collect it at the counter.',
         failed: 'Printing failed. Please ask at the counter.',
-        cancelled: 'Cancelled.',
+        cancelled: 'The shop cancelled this order. Your files are still deleted on time, or you can delete them now.',
         expired: 'Not printed in time, so the files were removed. Upload them again to print.',
         deleted: 'You deleted the files, so this order was cancelled.',
     })[order.status];
@@ -125,7 +127,7 @@ const hasFiles = computed(() => [props.draft, ...props.orders].some((order) => o
             <ul class="mt-4 divide-y divide-line border-t border-line">
                 <li v-for="item in order.items" :key="item.key" class="flex items-center justify-between gap-3 pt-3 not-last:pb-3">
                     <div class="min-w-0">
-                        <p class="break-words" :class="{ 'text-ink-soft': !item.fileId }">{{ item.name ?? 'File deleted' }}</p>
+                        <p class="break-words" :class="{ 'text-ink-soft': !item.fileId }">{{ item.name ?? (item.isErased ? 'File deleted' : 'File being deleted') }}</p>
                         <p class="text-sm text-ink-soft">{{ describe(item) }}</p>
                     </div>
                     <div v-if="item.fileId" class="flex shrink-0 gap-4 font-medium">

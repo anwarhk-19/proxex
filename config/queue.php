@@ -69,7 +69,8 @@ return [
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
             'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
-            'block_for' => null,
+            // Workers pick up a job at once. The default checks every 3 seconds, which delays live updates.
+            'block_for' => 5,
             'after_commit' => false,
         ],
 

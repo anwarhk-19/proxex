@@ -21,8 +21,10 @@
     "dependencies": {
         "@fontsource-variable/geist": "^5.3.1",
         "@inertiajs/vue3": "^2.3.29",
+        "laravel-echo": "^2.6.5",
         "lucide-vue-next": "^1.0.0",
         "pdfjs-dist": "^6.5.438",
+        "pusher-js": "^8.6.0",
         "vue": "^3.5.48"
     }
 }

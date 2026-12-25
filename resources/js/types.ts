@@ -7,7 +7,20 @@ export interface SharedProps {
     /** What the page should offer. The server checks every request again. */
     permissions?: string[];
     isOwner?: boolean;
+    /** Orders nobody has accepted yet. */
+    newOrders?: number;
+    live?: Live | null;
     [key: string]: unknown;
+}
+
+/** How to reach the live update server. Null when it is switched off. */
+export interface Live {
+    key: string;
+    host: string;
+    port: number;
+    secure: boolean;
+    channel: string;
+    authUrl: string;
 }
 
 export interface Retention {
@@ -59,6 +72,8 @@ export interface OrderItem {
     /** Null once the file is deleted or past its deadline. */
     fileId: string | null;
     name: string | null;
+    /** False while a file nobody can open is still waiting to be removed from the disk. */
+    isErased: boolean;
     format: 'pdf' | 'jpg' | 'png';
     pageCount: number;
     expiresAt: string | null;
@@ -80,5 +95,6 @@ export interface CustomerOrder {
 export interface ShopOrder extends CustomerOrder {
     id: string;
     branch: string | null;
+    sessionReference: string;
     submittedAt: string;
 }

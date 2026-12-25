@@ -1,12 +1,45 @@
 <script setup lang="ts">
 import NoticeBanner from '@/Components/NoticeBanner.vue';
+import { useLive } from '@/live';
+import { chime } from '@/sound';
 import type { SharedProps } from '@/types';
-import { Head, Link, usePage } from '@inertiajs/vue3';
-import { CircleUser, House, LogOut, Printer, QrCode, Store, Tag, Users } from 'lucide-vue-next';
-import { computed, type Component } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { BellRing, CircleUser, House, LogOut, Printer, QrCode, Settings2, Store, Tag, Users, X } from 'lucide-vue-next';
+import { computed, onBeforeUnmount, ref, type Component } from 'vue';
 
-defineProps<{ title: string; text?: string }>();
+const props = withDefaults(
+    defineProps<{
+        title: string;
+        text?: string;
+        /** Page data to fetch again when an order changes. */
+        live?: string[];
+        /** How often to refresh without a live connection. */
+        everySeconds?: number;
+    }>(),
+    { text: undefined, live: () => [], everySeconds: 10 },
+);
 const page = usePage<SharedProps>();
+
+const arrived = ref<{ id: string; reference: string } | null>(null);
+let hide: ReturnType<typeof setTimeout> | undefined;
+
+if (page.props.shop) {
+    useLive(
+        page.props.live,
+        (changes) => {
+            const order = changes.findLast((change) => change.isNew);
+            if (order) {
+                arrived.value = order;
+                clearTimeout(hide);
+                hide = setTimeout(() => (arrived.value = null), 10000);
+                chime();
+            }
+            router.reload({ only: ['newOrders', ...props.live] });
+        },
+        props.everySeconds,
+    );
+}
+onBeforeUnmount(() => clearTimeout(hide));
 
 const place = computed(() => {
     if (page.props.shop) return page.props.shop.name;
@@ -26,9 +59,10 @@ const links = computed(() => {
     if (shop && permissions) {
         const base = `/shops/${shop.id}`;
         return [
-            link(base, 'Home', House, true),
+            link(base, 'Overview', House, true),
             link(`${base}/orders`, 'Orders', Printer),
             ...(permissions.includes('qr_codes.manage') ? [link(`${base}/qr-codes`, 'QR codes', QrCode)] : []),
+            ...(permissions.includes('printers.manage') ? [link(`${base}/printers`, 'Printers', Settings2)] : []),
             ...(permissions.includes('pricing.manage') ? [link(`${base}/pricing`, 'Pricing', Tag)] : []),
             ...(permissions.includes('employees.manage') ? [link(`${base}/employees`, 'Employees', Users)] : []),
             ...(isOwner ? [link(`${base}/profile`, 'Shop profile', Store)] : []),
@@ -61,6 +95,12 @@ const links = computed(() => {
                 >
                     <component :is="link.icon" class="size-5" aria-hidden="true" />
                     {{ link.label }}
+                    <span
+                        v-if="link.label === 'Orders' && page.props.newOrders"
+                        class="ml-auto rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white tabular-nums"
+                    >
+                        {{ page.props.newOrders }}<span class="sr-only"> new</span>
+                    </span>
                 </Link>
                 <Link
                     href="/logout"
@@ -84,5 +124,17 @@ const links = computed(() => {
             <NoticeBanner />
             <slot />
         </main>
+        <div role="status" class="fixed inset-x-4 bottom-4 z-10 sm:left-auto sm:w-80 print:hidden">
+            <div v-if="arrived" class="flex items-center gap-3 rounded-2xl bg-ink py-3 pr-2 pl-4 text-white shadow-lg">
+                <BellRing class="size-5 shrink-0" aria-hidden="true" />
+                <Link :href="`/shops/${page.props.shop!.id}/orders/${arrived.id}`" class="flex-1">
+                    <span class="block font-semibold">New order</span>
+                    <span class="text-sm tabular-nums">{{ arrived.reference }}</span>
+                </Link>
+                <button type="button" class="grid size-11 place-items-center rounded-xl hover:bg-white/10" aria-label="Dismiss" @click="arrived = null">
+                    <X class="size-5" />
+                </button>
+            </div>
+        </div>
     </div>
 </template>

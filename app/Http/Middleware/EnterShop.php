@@ -6,6 +6,9 @@ use App\Access\ShopMembership;
 use App\Enums\ShopStatus;
 use App\Models\Shop;
 use App\Models\User;
+use App\Ordering\OrderList;
+use App\Ordering\ShopOrders;
+use App\Support\LiveConnection;
 use App\Tenancy\ShopContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -52,6 +55,8 @@ class EnterShop
             'shop' => $summary,
             'permissions' => $membership->permissions(),
             'isOwner' => $membership->isOwner(),
+            'newOrders' => fn () => (new ShopOrders($membership))->in(OrderList::New)->count(),
+            'live' => LiveConnection::describe($request, LiveConnection::shopChannel($membership->shop, $membership->employee?->branch), '/broadcasting/auth'),
         ]);
 
         return $next($request);

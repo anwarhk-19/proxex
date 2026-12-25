@@ -45,6 +45,18 @@ Scanning a code creates a `print_sessions` row and a cookie holding its token. T
 
 `RecordPrintResult` is the only code that changes a deadline after an order is sent, and it can only bring it forward.
 
+## Live updates
+
+`PrintOrder` announces `OrderChanged` whenever its status or total changes, and `DocumentEraser` does when a file is gone. It is sent through the queue after the database commit, so Reverb can never make an order fail.
+
+| Channel | Who may listen |
+|---|---|
+| `shop.{id}` | Owner, and employees not limited to a branch |
+| `shop.{id}.branch.{id}` | The same people, and that branch's employees |
+| `session.{id}` | The customer holding that session's cookie |
+
+`resources/js/live.ts` listens and then refetches the page's data. It also refreshes on a timer, because messages can be lost.
+
 ## Where data lives
 
 | Data | Place | Lifetime |

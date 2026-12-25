@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PrintOrderStatus;
+use App\Events\OrderChanged;
 use App\Models\Concerns\HasPublicId;
 use App\Support\SecureToken;
 use App\Tenancy\BelongsToShop;
@@ -75,6 +76,13 @@ class PrintOrder extends Model
     {
         static::creating(function (self $order): void {
             $order->reference ??= SecureToken::reference('PX');
+        });
+
+        // Here and not in each action, so no change can be forgotten.
+        static::updated(function (self $order): void {
+            if ($order->wasChanged(['status', 'total_minor'])) {
+                OrderChanged::announce($order, isNew: $order->wasChanged('submitted_at'));
+            }
         });
     }
 }

@@ -1,5 +1,8 @@
 import { router } from '@inertiajs/vue3';
 
+/** Laravel's protection against forged requests. */
+export const xsrfToken = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
+
 /**
  * Sends a change without navigating. Inertia visits cancel each other, which
  * would stop an upload when the customer changes an option. Resolves to the
@@ -13,11 +16,10 @@ export function send(
 ): Promise<Record<string, string>> {
     return new Promise((resolve) => {
         const request = new XMLHttpRequest();
-        const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1] ?? '';
         request.open(method, url);
         request.responseType = 'json';
         request.setRequestHeader('Accept', 'application/json');
-        request.setRequestHeader('X-XSRF-TOKEN', decodeURIComponent(token));
+        request.setRequestHeader('X-XSRF-TOKEN', xsrfToken());
         request.upload.onprogress = (event) => onProgress?.(Math.round((event.loaded / event.total) * 100));
         request.onerror = () => resolve({ request: 'The connection was lost. Try again.' });
         request.onload = () => {

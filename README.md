@@ -2,7 +2,7 @@
 
 A QR-based printing platform for print shops. A customer scans a shop's QR code, uploads documents in the browser and orders prints. Documents are stored temporarily and deleted on a schedule that only the Master Admin controls.
 
-**Status: Phase 5 of 10.** Customers can send orders, and shops can preview and print them from the browser. Live alerts, payments, reports and the full deletion monitoring are still to come, so do not open it to real customers. See [docs/phases.md](docs/phases.md).
+**Status: Phase 6 of 10.** Customers can send orders, and shops can run them from a live dashboard: accept, preview, print and cancel. Payments, reports, the Master Admin's retention settings and deletion monitoring are still to come, so do not open it to real customers. See [docs/phases.md](docs/phases.md).
 
 ## Requirements
 
@@ -35,7 +35,7 @@ php artisan migrate --seed && php artisan storage:link && npm run build
 composer dev
 ```
 
-This starts the web server, the queue worker and the scheduler. **All three are needed: without the scheduler and the queue, expired documents are not deleted.** Access to them still ends on time.
+This starts the web server, the queue worker, the scheduler and the live update server. **Without the scheduler and the queue, expired documents are not deleted.** Access to them still ends on time.
 
 The seeder adds three demo accounts, all with the password `password`: `admin@example.com`, `owner@example.com` and `employee@example.com`. It refuses to run outside `local` and `testing`.
 
@@ -48,6 +48,25 @@ php artisan proxex:create-admin
 ```
 
 Invitations and password resets are sent by email through the queue, so production needs a running queue worker and real `MAIL_*` settings. Locally, emails are written to `storage/logs/laravel.log`.
+
+### Live updates
+
+Pages refresh every few seconds on their own. To update them at once, fill in `REVERB_APP_ID`, `REVERB_APP_KEY` and `REVERB_APP_SECRET` in `.env` with your own random text, such as the output of `openssl rand -hex 20`, and set `BROADCAST_CONNECTION=reverb`.
+
+In production, keep `php artisan reverb:start` running, leave `REVERB_PUBLIC_PORT` empty, and let Nginx pass WebSocket requests on:
+
+```nginx
+location /app {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "Upgrade";
+    proxy_read_timeout 120s;
+}
+```
+
+Do not expose port 8080 or the `/apps` path to the internet. `APP_URL` must be the real address, because connections from any other site are refused. If the server stops, orders still work and pages go back to refreshing on a timer.
 
 ### Uploads in production
 
