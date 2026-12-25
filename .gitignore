@@ -24,3 +24,4 @@ Thumbs.db
 *.rdb
 /.env.ready
 /storage/composer.phar
+/.env.before-*

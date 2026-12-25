@@ -1,0 +1,10 @@
+# Used when the whole app lies in the web folder, as with Hostinger's own Git deployment.
+# Only what is in public/ can be opened. Everything else, such as the log, stays private.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.+)/$ /$1 [L,R=301]
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

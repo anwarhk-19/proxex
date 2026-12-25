@@ -26,19 +26,21 @@ A normal Hostinger web hosting plan with SSH access is enough. No VPS is needed.
    It asks for the database, the shop's name, and the email and password you will sign in with.
 5. **Cron job.** The installer prints one command. Add it under **Cron Jobs**, set to every minute. **Files are not deleted without it.** The installer waits until it works.
 
+If you deployed the app with hPanel's own **Git** page, the installer uses that copy. To update it, press **Deploy** there first.
+
 To update later, connect over SSH and run:
 
 ```bash
-bash ~/proxex/deploy/hostinger.sh
+bash <(curl -fsSL https://raw.githubusercontent.com/anwarhk-19/proxex/HEAD/deploy/hostinger.sh) proxex.example.com
 ```
 
-If you forget your password:
+The app folder is `~/proxex`, or the website's own folder if you deployed with hPanel. If you forget your password:
 
 ```bash
-cd ~/proxex && php -d disable_functions= artisan proxex:password
+cd the-app-folder && php -d disable_functions= artisan proxex:password
 ```
 
-For password emails and deletion alerts, create a mailbox in hPanel and fill in the `MAIL_*` lines in `~/proxex/.env`: `MAIL_MAILER=smtp`, `MAIL_SCHEME=smtps`, `MAIL_HOST=smtp.hostinger.com`, `MAIL_PORT=465`, the mailbox as `MAIL_USERNAME` and `MAIL_FROM_ADDRESS`, and its password. Then run the update command.
+For password emails and deletion alerts, create a mailbox in hPanel and fill in the `MAIL_*` lines in the app's `.env`: `MAIL_MAILER=smtp`, `MAIL_SCHEME=smtps`, `MAIL_HOST=smtp.hostinger.com`, `MAIL_PORT=465`, the mailbox as `MAIL_USERNAME` and `MAIL_FROM_ADDRESS`, and its password. Then run the update command.
 
 **About backups.** Hostinger backs up the whole account, and you cannot leave a folder out. A backup made while a file is waiting to be printed contains that file, encrypted, together with its key. If that matters to you, use a VPS and leave the documents folder out of its backups.
 

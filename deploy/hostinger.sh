@@ -39,8 +39,21 @@ find_web_folder() {
     stop "No folder was found for $DOMAIN. Add it in hPanel first (Websites, Add website, or Subdomains), then run this again."
 }
 
+# Hostinger's own Git deployment puts the app in the web folder itself. Then it stays there,
+# and the .htaccess file next to it keeps everything but public/ private.
+use_deployed_copy() {
+    IN_PLACE=
+    if [[ ! -L $WEB ]] && grep -qs '"name": "proxex/proxex"' "$WEB/composer.json"; then
+        IN_PLACE=yes
+        APP=$WEB
+        [[ -f $APP/.htaccess ]] || stop 'The app on the server is an old copy. In hPanel, open Git and press Deploy, then run this again.'
+    fi
+}
+
 get_code() {
-    if [[ -d $APP/.git ]]; then
+    if [[ -n $IN_PLACE ]]; then
+        say "Using the app in $APP"
+    elif [[ -d $APP/.git ]]; then
         say 'Updating the app'
         git -C "$APP" pull --quiet --ff-only --autostash
     elif [[ -e $APP ]]; then
@@ -91,6 +104,7 @@ configure() {
         [[ $? == 2 ]] && echo 'That database already contains something else. Create a new, empty one.' || echo 'Could not connect with these details. Try again.'
     done
 
+    if [[ -f .env ]]; then mv .env ".env.before-$(date +%s)"; fi
     # Only this account may read it.
     (umask 077 && cp .env.example .env)
     set_env APP_ENV production
@@ -108,6 +122,7 @@ configure() {
 
 publish() {
     [[ -L public/storage ]] || ln -s ../storage/app/public public/storage
+    [[ -z $IN_PLACE ]] || return 0
     if [[ -L $WEB ]]; then
         [[ $(readlink "$WEB") == "$APP/public" ]] || stop "$WEB already points to something else."
         return
@@ -167,16 +182,19 @@ main() {
 
     find_php
     find_web_folder
+    use_deployed_copy
     get_code
     configure
     php_free artisan migrate --force
-    php_free artisan optimize --quiet
+    # A copy that hPanel updates must not keep old routes and pages in a cache.
+    if [[ -n $IN_PLACE ]]; then php_free artisan optimize:clear --quiet; else php_free artisan optimize --quiet; fi
     publish
     check_website
     if ! php_free artisan proxex:setup --check; then
         say 'Your shop'
         until php_free artisan proxex:setup; do echo 'Try again.'; done
     fi
+    curl -fsS -m 20 -o /dev/null "https://$DOMAIN/login" || stop "The sign-in page does not open. The reason is at the end of $APP/storage/logs/laravel.log"
     check_cron
     say "Ready: https://$DOMAIN/login"
 }
