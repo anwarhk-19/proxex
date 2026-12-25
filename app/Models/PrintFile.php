@@ -54,6 +54,13 @@ class PrintFile extends Model
         return $this->belongsTo(PrintOrder::class, 'print_order_id');
     }
 
+    /** Past its deadline, or a deletion that started and did not finish. */
+    public function isDueForDeletion(): bool
+    {
+        return $this->status !== PrintFileStatus::Deleted
+            && ($this->status !== PrintFileStatus::Stored || ! $this->expires_at->isFuture());
+    }
+
     /** Every read of the contents must pass this, whether or not a job has run yet. */
     public function isAccessible(): bool
     {

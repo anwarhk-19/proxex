@@ -5,8 +5,8 @@
 | 1 | Project foundation and database architecture | Done |
 | 2 | Authentication and role permissions | Done |
 | 3 | Shop management and QR generation | Done |
-| 4 | Customer upload portal | Next |
-| 5 | Document preview and printing | |
+| 4 | Customer upload portal | Done |
+| 5 | Document preview and printing | Next |
 | 6 | Shop dashboard and real-time notifications | |
 | 7 | Privacy and automatic deletion engine | |
 | 8 | Master Admin dashboard | |
@@ -70,3 +70,26 @@ Decisions:
 - **Scans store a count and a time only.** No address, device or location is kept.
 - **Logos are redrawn as new PNG files.** The uploaded file is never stored, and SVG is refused because it can carry scripts.
 - **The temporary customer session starts in Phase 4,** together with uploading. Until then the public page says uploading is not available.
+
+## Phase 4
+
+Delivered:
+
+- A temporary private session for each customer who scans a code, with no registration
+- Uploads of PDF, JPG and PNG, checked by their contents and stored encrypted
+- Print options and a price that the server calculates
+- Preview, order submission, order status, and "delete everything and leave"
+- Immediate deletion by the customer, and a sweep every minute that deletes files past their deadline and retries failed deletions
+- A Pricing page for shops, moved here from Phase 6 because nobody can order from a shop without prices
+
+Decisions:
+
+- **A shop is open only when it has at least one price.** Otherwise its code shows a closed page.
+- **All files in an order share the earliest deadline.** Sending an order can shorten a file's life and never extends it.
+- **The customer sends the total they saw.** If prices changed meanwhile, nothing is sent and the new total is shown.
+- **Options are fixed once an order is sent.** The customer can still delete files, and the price goes down. Deleting the last file cancels the order.
+- **A small order is raised to the shop's minimum** through the service fee.
+- **Images are saved again on arrival,** which removes hidden data such as location. PDFs are kept exactly as uploaded, including their metadata.
+- **When a shop closes or is suspended,** customers can still see and delete the files they already sent.
+
+Left for Phase 7: the countdown after printing, alerts on repeated failures, deletion to the second and not the minute, and clearing old rows.

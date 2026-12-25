@@ -29,10 +29,11 @@ class SecurityHeaders
         }
 
         // Vite's dev server runs on another origin and injects scripts, so it cannot work under this policy.
-        if (! Vite::isRunningHot()) {
+        if (! Vite::isRunningHot() && ! $headers->has('Content-Security-Policy')) {
             $headers->set('Content-Security-Policy', implode('; ', [
                 "default-src 'self'",
-                "script-src 'self' 'nonce-{$nonce}'",
+                // PDF.js uses WebAssembly to decode some images and colours.
+                "script-src 'self' 'nonce-{$nonce}' 'wasm-unsafe-eval'",
                 "style-src 'self' 'unsafe-inline'",
                 "img-src 'self' data: blob:",
                 "font-src 'self'",

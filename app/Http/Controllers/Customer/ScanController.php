@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Enums\QrCodeStatus;
-use App\Enums\ShopStatus;
-use App\Models\PrivacySetting;
 use App\Models\QrCode;
+use App\Ordering\CustomerSessions;
+use App\Ordering\ShopAvailability;
 use App\Support\ShopData;
 use App\Tenancy\ShopContext;
 use Illuminate\Http\Request;
@@ -13,14 +13,19 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
-/** The page behind a shop's printed QR code. */
+/** The address behind a shop's printed QR code. Gives the visitor their own temporary session. */
 class ScanController
 {
-    public function __invoke(Request $request, string $token, ShopContext $context): Response
-    {
+    public function __invoke(
+        Request $request,
+        string $token,
+        ShopContext $context,
+        CustomerSessions $sessions,
+        ShopAvailability $availability,
+    ): Response {
         // The token is what tells us the shop, so this lookup cannot be limited to one yet.
         $code = $context->runPlatformWide(fn () => QrCode::query()
-            ->with(['shop.printSettings', 'branch'])
+            ->with(['shop', 'branch'])
             ->where('token', $token)
             ->where('status', QrCodeStatus::Active)
             ->first());
@@ -31,25 +36,26 @@ class ScanController
         }
 
         $shop = $code->shop;
-        $isOpen = $shop->status === ShopStatus::Active
-            && ($shop->printSettings->accepts_orders ?? false)
-            && ($code->branch_id === null || $code->branch?->is_active);
+        $context->enter($shop);
 
         // Only a count and a time. Nothing about the visitor is kept.
-        $context->runFor($shop, fn () => QrCode::query()->whereKey($code->id)->toBase()
-            ->update(['scan_count' => DB::raw('scan_count + 1'), 'last_scanned_at' => now()]));
+        QrCode::query()->whereKey($code->id)->toBase()
+            ->update(['scan_count' => DB::raw('scan_count + 1'), 'last_scanned_at' => now()]);
 
-        $policy = PrivacySetting::current();
+        // Someone who already has files here can always get back to them, even when the shop has closed.
+        $session = $sessions->resume($request, $code);
 
-        $response = Inertia::render('Customer/Shop', [
-            'card' => ShopData::publicCard($shop),
-            'branch' => $code->branch?->name,
-            'isOpen' => $isOpen,
-            'retention' => [
-                'afterPrint' => $policy->after_print_minutes->value,
-                'unprinted' => $policy->unprinted_minutes->value,
-            ],
-        ])->toResponse($request);
+        if ($session !== null) {
+            $response = redirect()->route('customer.show', $session);
+        } elseif ($availability->isOpen($shop, $code->branch_id)) {
+            [$session, $cookie] = $sessions->start($code);
+            $response = redirect()->route('customer.show', $session)->withCookie($cookie);
+        } else {
+            $response = Inertia::render('Customer/Closed', [
+                'card' => ShopData::publicCard($shop),
+                'branch' => $code->branch?->name,
+            ])->toResponse($request);
+        }
 
         $response->headers->set('Cache-Control', 'no-store, private');
         $response->headers->set('X-Robots-Tag', 'noindex');

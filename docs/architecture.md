@@ -24,6 +24,20 @@ Context decides *which shop*; it does not decide *who may act*. Every controller
 - Changing a password signs out all other sessions. Emailed links work once, and setting a password cancels any other link.
 - `permissions` in the page data only decides what to show. The server checks again on every request.
 
+## Customer sessions
+
+Scanning a code creates a `print_sessions` row and a cookie holding its token. The URL holds only the session's public id, which grants nothing by itself. `EnterPrintSession` checks the cookie on every request, enters the shop, and the routes then look files up inside that session only. A session ends 2 hours after its last use and never lasts more than 12 hours.
+
+## A document's life
+
+1. `DocumentInspector` decides what the file is from its contents. PDFs are read by `pdfinfo` in a separate process with memory and time limits. Images are decoded and saved again.
+2. `AddDocument` writes the database row, with its deadline, before the file. A crash can therefore never leave a file that nothing knows about.
+3. `DocumentVault` encrypts it with its own key. It is the only class that touches the disk.
+4. `DocumentResponse` sends it back decrypted. The customer's address for it is signed, lasts 2 minutes, and also needs the session cookie and a file that is still accessible.
+5. `DocumentEraser` is the only way it is deleted: revoke access, delete, check the disk again, then erase the name and keys. Anything derived from a document must be kept in its directory so that it goes too.
+
+`proxex:erase-expired` runs every minute and queues every file that is past its deadline or whose deletion did not finish. Access does not wait for it: `PrintFile::isAccessible()` compares the deadline on every request.
+
 ## Where data lives
 
 | Data | Place | Lifetime |
@@ -59,7 +73,7 @@ Customers can always delete their files. Shops can never download or delete them
 
 ## Limits to be honest about
 
-- Deleting a file through the application does not prove that an SSD physically erased it. Each file is meant to be encrypted with its own key (Phase 4), so destroying the key makes leftover blocks unreadable.
+- Deleting a file through the application does not prove that an SSD physically erased it. Each file is encrypted with its own key, so destroying the key makes leftover blocks unreadable.
 - Browsers cannot prevent screenshots, and they cannot confirm that paper came out of a printer. "Completed" means the operator said so.
 - To print, the browser must receive the document. Withholding a download button deters copying but cannot make it impossible.
 - `audit_logs` is append-only in the application. In production, also deny the application's database user `UPDATE` and `DELETE` on that table.

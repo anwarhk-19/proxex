@@ -5,6 +5,8 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Customer\FileController;
+use App\Http\Controllers\Customer\PrintController;
 use App\Http\Controllers\Customer\ScanController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Shop;
@@ -16,6 +18,23 @@ Route::get('/', fn () => Inertia::render('Home'))->name('home');
 // Printed on posters: this address must never change.
 Route::get('p/{token}', ScanController::class)
     ->where('token', '[A-Za-z0-9_-]{22}')->middleware('throttle:scans')->name('customer.scan');
+
+Route::inertia('print/finished', 'Customer/Left')->name('customer.left');
+
+// {printSession} is checked against the browser's cookie. See EnterPrintSession.
+Route::middleware('print-session')->prefix('print/{printSession}')->name('customer.')->scopeBindings()->group(function () {
+    Route::get('/', [PrintController::class, 'show'])->name('show');
+    Route::post('order', [PrintController::class, 'submit'])->middleware('throttle:20,1')->name('submit');
+    Route::delete('/', [PrintController::class, 'leave'])->name('leave');
+
+    Route::controller(FileController::class)->prefix('files')->name('files.')->group(function () {
+        Route::post('/', 'store')->middleware('throttle:uploads')->name('store');
+        Route::put('{file}', 'update')->name('update');
+        Route::delete('{file}', 'destroy')->name('destroy');
+        Route::get('{file}/preview', 'preview')->middleware('throttle:120,1')->name('preview');
+        Route::get('{file}/content', 'content')->middleware('signed:relative')->name('content');
+    });
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [LoginController::class, 'create'])->name('login');
@@ -76,6 +95,9 @@ Route::middleware('signed-in')->group(function () {
             Route::post('logo', 'storeLogo')->middleware('throttle:20,1')->name('logo.store');
             Route::delete('logo', 'destroyLogo')->name('logo.destroy');
         });
+
+        Route::get('pricing', [Shop\PricingController::class, 'edit'])->name('pricing.edit');
+        Route::put('pricing', [Shop\PricingController::class, 'update'])->name('pricing.update');
 
         Route::controller(Shop\QrCodeController::class)->prefix('qr-codes')->name('qr-codes.')->group(function () {
             Route::get('/', 'index')->name('index');

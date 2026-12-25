@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureActiveUser;
 use App\Http\Middleware\EnsureMasterAdmin;
+use App\Http\Middleware\EnterPrintSession;
 use App\Http\Middleware\EnterShop;
 use App\Http\Middleware\EnterShopAsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -26,7 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [HandleInertiaRequests::class]);
 
         $middleware->group('signed-in', ['auth', AuthenticateSession::class, EnsureActiveUser::class]);
-        $middleware->alias(['master-admin' => EnsureMasterAdmin::class, 'shop' => EnterShop::class, 'admin-shop' => EnterShopAsAdmin::class]);
+        $middleware->alias(['master-admin' => EnsureMasterAdmin::class, 'shop' => EnterShop::class, 'admin-shop' => EnterShopAsAdmin::class, 'print-session' => EnterPrintSession::class]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('dashboard'));
 
@@ -35,13 +36,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(SubstituteBindings::class, EnsureMasterAdmin::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, EnterShopAsAdmin::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, EnterShop::class);
+        $middleware->prependToPriorityList(SubstituteBindings::class, EnterPrintSession::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Show the branded error page without any internal detail. In debug mode,
         // server errors keep Laravel's own page so developers see the cause.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
             $status = $response->getStatusCode();
-            $handled = in_array($status, [403, 404, 419, 429, 503], true)
+            $handled = in_array($status, [403, 404, 410, 413, 419, 429, 503], true)
                 || ($status === 500 && ! config('app.debug'));
 
             if (! $handled || ($request->expectsJson() && ! $request->inertia())) {

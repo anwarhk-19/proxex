@@ -8,6 +8,8 @@ const props = defineProps<{ status: number }>();
 const messages: Record<number, [title: string, text: string]> = {
     403: ['You don’t have access to this page', 'Sign in with an account that has permission, or go back to the start.'],
     404: ['Page not found', 'The link may be wrong or may have expired. If you scanned a QR code, try scanning it again.'],
+    410: ['This file is gone', 'It was deleted or reached its time limit.'],
+    413: ['This file is too large', 'Go back and choose a smaller file.'],
     419: ['This page has expired', 'Reload the page and try again.'],
     429: ['Too many requests', 'Wait a minute, then try again.'],
     503: ['Down for maintenance', 'We’ll be back shortly. Try again in a few minutes.'],

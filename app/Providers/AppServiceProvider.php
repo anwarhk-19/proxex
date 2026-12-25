@@ -60,6 +60,11 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('password-links', fn (Request $request) => Limit::perMinute(6)->by((string) $request->ip()));
         RateLimiter::for('scans', fn (Request $request) => Limit::perMinute(60)->by((string) $request->ip()));
+        // Generous per address, because everyone in a shop may share its Wi-Fi.
+        RateLimiter::for('uploads', fn (Request $request) => [
+            Limit::perMinute(120)->by('minute:'.$request->ip()),
+            Limit::perHour(1000)->by('hour:'.$request->ip()),
+        ]);
         RateLimiter::for('invitations', fn (Request $request) => Limit::perHour(30)->by((string) $request->user()?->getAuthIdentifier()));
     }
 }

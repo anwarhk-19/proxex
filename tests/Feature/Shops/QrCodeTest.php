@@ -4,6 +4,7 @@ namespace Tests\Feature\Shops;
 
 use App\Enums\EmployeePermission;
 use App\Enums\QrCodeStatus;
+use App\Models\PrintPrice;
 use App\Models\PrintSetting;
 use App\Models\QrCode;
 use App\Models\Shop;
@@ -30,6 +31,7 @@ class QrCodeTest extends TestCase
         $this->shop = Shop::factory()->create(['name' => 'Corner Prints', 'slug' => 'corner-prints', 'tax_number' => 'TAX-SECRET']);
         $this->code = $this->platformWide(function () {
             PrintSetting::factory()->for($this->shop)->create();
+            PrintPrice::factory()->for($this->shop)->create();
 
             return QrCode::factory()->for($this->shop)->create();
         });
@@ -38,11 +40,11 @@ class QrCodeTest extends TestCase
 
     public function test_scanning_opens_the_right_shop_and_counts_the_visit(): void
     {
-        $response = $this->get("/p/{$this->code->token}")->assertOk()->assertHeader('X-Robots-Tag', 'noindex')
-            ->assertInertia(fn ($page) => $page->component('Customer/Shop')->where('card.name', 'Corner Prints')->where('isOpen', true));
+        $response = $this->get("/p/{$this->code->token}")->assertRedirect()->assertHeader('X-Robots-Tag', 'noindex');
 
         $response->assertDontSee('TAX-SECRET')->assertDontSee($this->shop->owner->email)->assertDontSee($this->shop->public_id);
         $this->assertDatabaseHas('qr_codes', ['id' => $this->code->id, 'scan_count' => 1]);
+        $this->assertDatabaseHas('print_sessions', ['shop_id' => $this->shop->id, 'qr_code_id' => $this->code->id]);
     }
 
     public function test_unknown_revoked_and_wrong_case_tokens_are_not_found(): void
@@ -59,7 +61,7 @@ class QrCodeTest extends TestCase
 
     public function test_a_shop_that_cannot_take_orders_shows_as_closed(): void
     {
-        $isOpen = fn (string $token): bool => $this->get("/p/{$token}")->assertOk()->inertiaPage()['props']['isOpen'];
+        $isOpen = fn (string $token): bool => $this->get("/p/{$token}")->isRedirect();
         [$branch, $branchCode] = $this->platformWide(function () {
             $branch = ShopBranch::factory()->for($this->shop)->create();
 
@@ -97,7 +99,7 @@ class QrCodeTest extends TestCase
         $new = $this->platformWide(fn () => QrCode::query()->where('shop_id', $this->shop->id)->where('status', 'active')->sole());
         $this->assertNotSame($this->code->token, $new->token);
         $this->get("/p/{$this->code->token}")->assertNotFound();
-        $this->get("/p/{$new->token}")->assertOk();
+        $this->get("/p/{$new->token}")->assertRedirect();
         $this->assertDatabaseHas('qr_codes', ['id' => $this->code->id, 'revoked_by' => $this->shop->owner_id]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'qr_code.revoked', 'subject_public_id' => $this->code->public_id]);
     }

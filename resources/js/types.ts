@@ -37,3 +37,42 @@ export interface ShopProfile {
     timezone: string;
     brand_color: string | null;
 }
+
+export type Options = {
+    paper_size: string;
+    color_mode: string;
+    orientation: string;
+    sides: string;
+    copies: number;
+    page_selection: string | null;
+};
+
+export interface Choice {
+    paper_size: string;
+    color_mode: string;
+    sides: string;
+    price: number;
+}
+
+export interface OrderItem {
+    key: string;
+    /** Null once the file is deleted or past its deadline. */
+    fileId: string | null;
+    name: string | null;
+    format: 'pdf' | 'jpg' | 'png';
+    pageCount: number;
+    expiresAt: string | null;
+    amount: number;
+    options: Options;
+}
+
+export interface CustomerOrder {
+    reference: string;
+    status: 'uploaded' | 'pending' | 'accepted' | 'printing' | 'completed' | 'failed' | 'cancelled' | 'expired' | 'deleted';
+    subtotal: number;
+    fee: number;
+    tax: number;
+    total: number;
+    deadline: string | null;
+    items: OrderItem[];
+}
