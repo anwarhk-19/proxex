@@ -28,11 +28,13 @@ class AuditLogger
         ?Shop $shop = null,
         ?Model $subject = null,
         array $details = [],
+        bool $keepAddress = false,
     ): AuditLog {
         $this->rejectPrivateDetails($details);
 
         // An anonymous customer's address is personal data, so only staff addresses are kept.
-        $request = $actor === null ? null : request();
+        // $keepAddress is for staff pages used before anyone is signed in, such as a failed login.
+        $request = $actor === null && ! $keepAddress ? null : request();
 
         $log = new AuditLog;
         $log->forceFill([

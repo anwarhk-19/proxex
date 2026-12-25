@@ -14,6 +14,15 @@ There are three layers. Each one is tested.
 
 Context decides *which shop*; it does not decide *who may act*. Every controller still needs an authorization check.
 
+## Who may act
+
+- `ShopMembership` is the only place that decides what a user may do in a shop. It reads the database on every check, so removing an employee or suspending an account works from their next request.
+- Shop pages use the `shop` middleware (`EnterShop`). It opens the shop for members, before any other model in the URL is looked up. Everyone else gets a 404, the Master Admin included.
+- For a permission, use `$user->can('pricing.manage', $shop)`. For orders and files, use their policies.
+- `PrintFilePolicy` refuses download, delete and retention changes for every user, with no conditions.
+- Changing a password signs out all other sessions. Emailed links work once, and setting a password cancels any other link.
+- `permissions` in the page data only decides what to show. The server checks again on every request.
+
 ## Where data lives
 
 | Data | Place | Lifetime |

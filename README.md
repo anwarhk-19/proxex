@@ -2,7 +2,7 @@
 
 A QR-based printing platform for print shops. A customer scans a shop's QR code, uploads documents in the browser and orders prints. Documents are stored temporarily and deleted on a schedule that only the Master Admin controls.
 
-**Status: Phase 1 of 10.** The foundation and database are in place. There is no sign-in, upload or printing yet. See [docs/phases.md](docs/phases.md).
+**Status: Phase 2 of 10.** Staff can sign in, and shop owners can manage employees. There is no way to create shops from the web, upload or print yet. See [docs/phases.md](docs/phases.md).
 
 ## Requirements
 
@@ -33,7 +33,15 @@ php artisan migrate --seed && npm run build
 composer dev
 ```
 
-The seeder adds demo accounts with well-known passwords and refuses to run outside `local` and `testing`.
+The seeder adds three demo accounts, all with the password `password`: `admin@example.com`, `owner@example.com` and `employee@example.com`. It refuses to run outside `local` and `testing`.
+
+In production, create the first Master Admin from a terminal. No web page can grant that role:
+
+```bash
+php artisan proxex:create-admin
+```
+
+Invitations and password resets are sent by email through the queue, so production needs a running queue worker and real `MAIL_*` settings. Locally, emails are written to `storage/logs/laravel.log`.
 
 ## Checks
 

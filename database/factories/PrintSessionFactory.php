@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\PrintSessionStatus;
+use App\Enums\QrCodeStatus;
 use App\Models\PrintSession;
 use App\Models\QrCode;
 use App\Models\Shop;
@@ -17,7 +18,9 @@ class PrintSessionFactory extends Factory
     {
         return [
             'shop_id' => Shop::factory(),
-            'qr_code_id' => fn (array $row) => QrCode::factory()->state(['shop_id' => $row['shop_id']]),
+            'qr_code_id' => fn (array $row) => QrCode::query()
+                ->where('shop_id', $row['shop_id'])->where('status', QrCodeStatus::Active)->value('id')
+                ?? QrCode::factory()->state(['shop_id' => $row['shop_id']]),
             'token_hash' => SecureToken::hash(SecureToken::forCustomerSession()),
             'status' => PrintSessionStatus::Active,
             'expires_at' => now()->addMinutes(30),

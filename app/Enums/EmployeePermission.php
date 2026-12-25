@@ -18,4 +18,17 @@ enum EmployeePermission: string
     case ManageQrCodes = 'qr_codes.manage';
     case ManageEmployees = 'employees.manage';
     case ViewReports = 'reports.view';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::UpdateOrderStatus => 'Update order status',
+            self::RecordPayments => 'Record payments',
+            self::ManagePrinters => 'Manage printers',
+            self::ManagePricing => 'Change prices',
+            self::ManageQrCodes => 'Manage QR codes',
+            self::ManageEmployees => 'Manage employees',
+            self::ViewReports => 'View reports',
+        };
+    }
 }
