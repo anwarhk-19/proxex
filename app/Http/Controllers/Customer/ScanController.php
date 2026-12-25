@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Customer;
 
+use App\Ads\AdPicker;
 use App\Enums\QrCodeStatus;
 use App\Models\QrCode;
 use App\Ordering\CustomerSessions;
@@ -22,6 +23,7 @@ class ScanController
         ShopContext $context,
         CustomerSessions $sessions,
         ShopAvailability $availability,
+        AdPicker $ads,
     ): Response {
         // The token is what tells us the shop, so this lookup cannot be limited to one yet.
         $code = $context->runPlatformWide(fn () => QrCode::query()
@@ -54,6 +56,7 @@ class ScanController
             $response = Inertia::render('Customer/Closed', [
                 'card' => ShopData::publicCard($shop),
                 'branch' => $code->branch?->name,
+                'ad' => $ads->pick($shop),
             ])->toResponse($request);
         }
 

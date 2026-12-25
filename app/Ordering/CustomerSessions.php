@@ -56,6 +56,18 @@ class CustomerSessions
         return null;
     }
 
+    /** Whether this browser holds any print session, ended or not. */
+    public function hasAny(Request $request): bool
+    {
+        foreach ($request->cookies->keys() as $name) {
+            if (str_starts_with((string) $name, self::COOKIE_PREFIX)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** The session named in the URL, if this browser holds its token and it has not ended. */
     public function authenticate(Request $request, string $publicId): ?PrintSession
     {

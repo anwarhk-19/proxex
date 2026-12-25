@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AdSlot from '@/Components/AdSlot.vue';
 import BaseButton from '@/Components/BaseButton.vue';
 import FileCard from '@/Components/FileCard.vue';
 import NoticeBanner from '@/Components/NoticeBanner.vue';
@@ -7,7 +8,7 @@ import { clock, describe, money, plural } from '@/format';
 import { refresh, send } from '@/http';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
 import { useLive } from '@/live';
-import type { Choice, CustomerOrder, Live, OrderItem, Retention, ShopCard } from '@/types';
+import type { Ad, Choice, CustomerOrder, Live, OrderItem, Retention, ShopCard } from '@/types';
 import { router } from '@inertiajs/vue3';
 import { ShieldCheck, Upload } from 'lucide-vue-next';
 import { computed, reactive, ref } from 'vue';
@@ -24,6 +25,7 @@ const props = defineProps<{
     retention: Retention;
     limits: { fileBytes: number; files: number; copies: number };
     choices: Choice[];
+    ad: Ad | null;
     draft: CustomerOrder | null;
     orders: CustomerOrder[];
 }>();
@@ -224,6 +226,7 @@ const hasFiles = computed(() => [props.draft, ...props.orders].some((order) => o
                 </button>
             </div>
         </section>
+        <AdSlot :ad="ad" />
         <p class="mt-5 text-center text-sm text-ink-soft">Session {{ sessionReference }}</p>
 
         <PreviewDialog v-if="viewing?.fileId" :key="viewing.fileId" :item="viewing" :open-url="`${base}/files/${viewing.fileId}/preview`" @close="viewing = null" />

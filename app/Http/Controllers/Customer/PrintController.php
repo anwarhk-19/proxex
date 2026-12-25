@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Actions\SubmitOrder;
+use App\Ads\AdPicker;
 use App\Documents\DocumentEraser;
 use App\Enums\DeletionTrigger;
 use App\Enums\PrintFileStatus;
@@ -30,7 +31,7 @@ use Inertia\Response;
 /** The customer's page: their files, print options, price and order status. */
 class PrintController
 {
-    public function __construct(private readonly ShopAvailability $availability) {}
+    public function __construct(private readonly ShopAvailability $availability, private readonly AdPicker $ads) {}
 
     public function show(Request $request, PrintSession $printSession): Response
     {
@@ -63,6 +64,7 @@ class PrintController
                 'sides' => $price->sides->value,
                 'price' => $price->price_per_page_minor,
             ]),
+            'ad' => fn () => $this->ads->pick($shop),
             'draft' => $draft === null ? null : OrderData::present($draft),
             'orders' => $orders->where('status', '!=', PrintOrderStatus::Uploaded)->values()->map(fn (PrintOrder $order) => OrderData::present($order)),
         ]);

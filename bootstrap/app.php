@@ -6,6 +6,7 @@ use App\Http\Middleware\EnterPrintSession;
 use App\Http\Middleware\EnterShop;
 use App\Http\Middleware\EnterShopAsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\OfferGoogleAds;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -28,7 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [HandleInertiaRequests::class]);
 
         $middleware->group('signed-in', ['auth', AuthenticateSession::class, EnsureActiveUser::class]);
-        $middleware->alias(['master-admin' => EnsureMasterAdmin::class, 'shop' => EnterShop::class, 'admin-shop' => EnterShopAsAdmin::class, 'print-session' => EnterPrintSession::class]);
+        $middleware->alias(['master-admin' => EnsureMasterAdmin::class, 'shop' => EnterShop::class, 'admin-shop' => EnterShopAsAdmin::class, 'print-session' => EnterPrintSession::class, 'google-ads' => OfferGoogleAds::class]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('dashboard'));
 

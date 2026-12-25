@@ -165,7 +165,7 @@ Decisions:
 
 Delivered:
 
-- An overview with shop and order numbers, orders per day, the value printed per month, subscription revenue, the busiest shops, and links to anything that needs attention
+- An overview with shop and order numbers, orders per day, the value printed per month, ad views, the busiest shops, and links to anything that needs attention
 - Plans with a price and limits on branches, employees and monthly orders
 - Each shop's subscription: start with or without a trial, change plan, renew and cancel
 - An audit log with a search by shop, person, kind of action and date
@@ -178,8 +178,24 @@ Decisions:
 - **Dates decide, not the scheduler.** A subscription stops counting when its grace days are over, even if the hourly job has not marked it.
 - **A shop keeps the price it agreed to.** A plan's new price reaches a shop only when its plan is changed. New limits reach every shop on the plan at once.
 - **Renewing is done by hand** once the shop has paid. Nothing records the payment itself until Phase 9.
-- **Revenue is not payments yet.** The overview shows what printed orders were worth and what subscriptions are worth per month. Amounts in other currencies are left out, never added together.
+- **Revenue is not payments yet.** The overview shows what printed orders were worth, and the Subscriptions page what paying shops are worth per month. Amounts in other currencies are left out, never added together.
 - **Order limits can be passed by a few orders** when customers send at the same moment.
 - **Upload limits stay in the server's configuration,** because PHP and Nginx must be changed with them.
 
-Left for Phase 9: recorded payments, refunds and reports.
+### Ads
+
+Ads are the platform's main income, and subscriptions are optional. There are three kinds:
+
+- **Your own banners,** with a link, dates, chosen shops, and counts of views and clicks. The image is redrawn and hosted here, so no outside company is involved.
+- **Code from an ad network,** in a sealed frame. It can't read the page, our cookies or any file, and can't move the visitor elsewhere. The network does receive the visitor's IP address and browser type.
+- **Google AdSense,** on the home page and the page after a customer finishes. Google forbids frames, so its code can't be sealed off. It is never loaded on a page with documents, for someone signed in, or in a browser that has used a print session in the last 12 hours, unless they chose to delete everything and leave.
+
+Decisions:
+
+- **One small ad per page, below everything the customer needs.** Its space is reserved, so nothing jumps. Nothing here opens pop-ups or sticks to the screen, though an ad network controls what its own ad contains.
+- **Ads are picked by shop and date only,** never by a customer or their files. Views and clicks are stored as daily totals.
+- **Google is asked for ads that aren't personalised.** Visitors from the EEA, the UK and Switzerland still need a consent message, which is set up in AdSense under Privacy & messaging.
+- **`/privacy` describes the settings in force.** Have it checked by someone who knows your local law before opening.
+- **`/ads.txt`** is made from the settings.
+
+Left for Phase 9: recorded payments, refunds, ad income and reports.

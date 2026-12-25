@@ -1,6 +1,8 @@
 <?php
 
+use App\Ads\AdPicker;
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AdController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\LoginController;
@@ -11,11 +13,21 @@ use App\Http\Controllers\Customer\PrintController;
 use App\Http\Controllers\Customer\ScanController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeletionHealthController;
+use App\Http\Controllers\PrivacyPageController;
 use App\Http\Controllers\Shop;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', fn () => Inertia::render('Home'))->name('home');
+Route::get('/', fn () => Inertia::render('Home'))->middleware('google-ads')->name('home');
+Route::get('privacy', PrivacyPageController::class)->name('privacy');
+
+Route::controller(AdController::class)->group(function () {
+    Route::post('ads/{ad}/view', 'view')->middleware('throttle:60,1')->name('ads.view');
+    Route::get('ads/{ad}/open', 'open')->middleware('throttle:30,1')->name('ads.open');
+    // No cookies or session here: an ad network's code runs in this one.
+    Route::get('ads/{ad}/frame', 'frame')->withoutMiddleware('web')->name('ads.frame');
+    Route::get('ads.txt', 'sellers')->withoutMiddleware('web')->name('ads.sellers');
+});
 
 // Without sessions, which need Redis.
 Route::get('up/deletions', DeletionHealthController::class)->withoutMiddleware('web')->middleware('throttle:30,1')->name('health.deletions');
@@ -24,7 +36,8 @@ Route::get('up/deletions', DeletionHealthController::class)->withoutMiddleware('
 Route::get('p/{token}', ScanController::class)
     ->where('token', '[A-Za-z0-9_-]{22}')->middleware('throttle:scans')->name('customer.scan');
 
-Route::inertia('print/finished', 'Customer/Left')->name('customer.left');
+Route::get('print/finished', fn (AdPicker $ads) => Inertia::render('Customer/Left', ['ad' => $ads->pick(null)]))
+    ->middleware('google-ads')->name('customer.left');
 
 // {printSession} is checked against the browser's cookie. See EnterPrintSession.
 Route::middleware('print-session')->prefix('print/{printSession}')->name('customer.')->scopeBindings()->group(function () {
@@ -71,6 +84,10 @@ Route::middleware('signed-in')->group(function () {
         Route::get('audit-log', Admin\AuditLogController::class)->name('audit-log');
         Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
+        Route::get('ads', [Admin\AdController::class, 'index'])->name('ads.index');
+        Route::post('ads', [Admin\AdController::class, 'store'])->name('ads.store');
+        Route::put('ads/networks', [Admin\AdController::class, 'updateNetworks'])->name('ads.networks');
+        Route::put('ads/{ad}', [Admin\AdController::class, 'update'])->name('ads.update');
         Route::get('subscriptions', [Admin\SubscriptionController::class, 'index'])->name('subscriptions.index');
         Route::post('plans', [Admin\SubscriptionController::class, 'storePlan'])->name('plans.store');
         Route::put('plans/{plan}', [Admin\SubscriptionController::class, 'updatePlan'])->name('plans.update');

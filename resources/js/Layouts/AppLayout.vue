@@ -4,7 +4,7 @@ import { useLive } from '@/live';
 import { chime } from '@/sound';
 import type { SharedProps } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { BellRing, CircleUser, CreditCard, House, LogOut, Printer, QrCode, ScrollText, Settings2, ShieldCheck, Store, Tag, Trash2, Users, X } from 'lucide-vue-next';
+import { BellRing, CircleUser, CreditCard, House, LogOut, Megaphone, Printer, QrCode, ScrollText, Settings2, ShieldCheck, Store, Tag, Trash2, Users, X } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, ref, type Component } from 'vue';
 
 const props = withDefaults(
@@ -73,6 +73,7 @@ const links = computed(() => {
         return [
             link('/admin', 'Overview', House, true),
             link('/admin/shops', 'Shops', Store),
+            link('/admin/ads', 'Ads', Megaphone),
             link('/admin/subscriptions', 'Subscriptions', CreditCard),
             link('/admin/privacy', 'Privacy', ShieldCheck),
             { ...link('/admin/deletions', 'Deletions', Trash2), alerts: page.props.deletionProblems },

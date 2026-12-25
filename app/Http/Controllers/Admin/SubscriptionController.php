@@ -10,6 +10,7 @@ use App\Models\PlatformSetting;
 use App\Models\Shop;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Platform\PlatformStats;
 use App\Support\AuditLogger;
 use App\Support\Money;
 use App\Support\SubscriptionData;
@@ -35,6 +36,7 @@ class SubscriptionController
             'status' => $status,
             'currency' => PlatformSetting::current()->currency,
             ...$context->runPlatformWide(fn (): array => [
+                'recurringRevenue' => (new PlatformStats(PlatformSetting::current()))->recurringRevenue(),
                 'plans' => Plan::query()->withCount(['subscriptions' => fn ($query) => $query->whereIn('status', $live)])
                     ->orderByDesc('is_active')->orderBy('price_minor')->get()
                     ->map(fn (Plan $plan) => [

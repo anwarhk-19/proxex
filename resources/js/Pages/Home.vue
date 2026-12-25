@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AdSlot from '@/Components/AdSlot.vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import { Head } from '@inertiajs/vue3';
 import { Printer, QrCode, Timer } from 'lucide-vue-next';
@@ -37,5 +38,6 @@ const points = [
                 <p class="mt-1.5 text-ink-soft">{{ point.text }}</p>
             </li>
         </ul>
+        <AdSlot :ad="null" />
     </PublicLayout>
 </template>

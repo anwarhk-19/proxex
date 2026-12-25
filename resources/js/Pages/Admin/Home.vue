@@ -15,7 +15,7 @@ const props = defineProps<{
     totalOrders: number;
     ordersPerDay: Series;
     printedValue: Series;
-    recurringRevenue: number;
+    adViews: number;
     busiest: { id: string; name: string; orders: number }[];
     pastDue: number;
 }>();
@@ -35,7 +35,7 @@ const figures = computed(() => [
     ['Orders today', count.format(last(props.ordersPerDay))],
     ['Orders in total', count.format(props.totalOrders)],
     ['Printed this month', money(last(props.printedValue), props.currency)],
-    ['Monthly subscriptions', money(props.recurringRevenue, props.currency)],
+    ['Ad views this month', count.format(props.adViews)],
 ]);
 const states = computed(() => [
     ['Total shops', props.shops.total, ''],
@@ -132,8 +132,7 @@ const busiestCount = computed(() => props.busiest[0]?.orders ?? 1);
         </div>
 
         <p class="mt-10 text-sm text-ink-soft">
-            Amounts are in {{ currency }} only. “Printed” is what customers were charged by shops, whether or not they have paid. “Monthly subscriptions”
-            is what paying shops are worth to the platform per month.
+            Amounts are in {{ currency }} only. “Printed” is what customers were charged by shops, whether or not they have paid.
         </p>
     </AppLayout>
 </template>

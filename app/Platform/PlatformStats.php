@@ -57,6 +57,11 @@ final class PlatformStats
             fn (Builder $query) => $query->where('status', PrintOrderStatus::Completed->value)->where('currency', $this->settings->currency));
     }
 
+    public function adViewsThisMonth(): int
+    {
+        return (int) DB::table('ad_daily_stats')->where('date', '>=', now($this->settings->timezone)->startOfMonth()->toDateString())->sum('views');
+    }
+
     /** What all paying shops together are worth per month. A yearly plan counts for a twelfth. */
     public function recurringRevenue(): int
     {

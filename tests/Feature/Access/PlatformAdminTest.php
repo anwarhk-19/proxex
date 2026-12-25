@@ -89,7 +89,7 @@ class PlatformAdminTest extends TestCase
             Subscription::factory()->for($monthly)->create(['price_minor' => 70000, 'status' => 'cancelled']);
         });
 
-        $this->actingAs($this->admin)->get('/admin')->assertInertia(fn ($page) => $page->where('recurringRevenue', 60000));
+        $this->actingAs($this->admin)->get('/admin/subscriptions')->assertInertia(fn ($page) => $page->where('recurringRevenue', 60000));
     }
 
     public function test_settings_are_validated_saved_and_recorded(): void

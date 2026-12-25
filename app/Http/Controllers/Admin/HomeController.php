@@ -27,7 +27,7 @@ class HomeController
                 'totalOrders' => $stats->totalOrders(),
                 'ordersPerDay' => $stats->ordersPerDay(),
                 'printedValue' => $stats->printedValuePerMonth(),
-                'recurringRevenue' => $stats->recurringRevenue(),
+                'adViews' => $stats->adViewsThisMonth(),
                 'busiest' => $stats->busiestShops(),
                 'pastDue' => Subscription::query()->where('status', SubscriptionStatus::PastDue)->count(),
             ]),

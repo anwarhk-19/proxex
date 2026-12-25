@@ -2,6 +2,8 @@ export interface SharedProps {
     appName: string;
     user: { name: string; email: string; role: 'master_admin' | 'shop_owner' | 'shop_employee' } | null;
     notice: string | null;
+    /** Only on pages without documents. See OfferGoogleAds. */
+    google?: { publisher: string; slot: string };
     errors?: Record<string, string>;
     /** Master Admin only: files that should be gone and are not. */
     deletionProblems?: number | null;
@@ -129,4 +131,13 @@ export interface Usage {
     label: string;
     used: number;
     limit: number | null;
+}
+
+export interface Ad {
+    id: string;
+    kind: 'banner' | 'network';
+    image: string | null;
+    alt: string | null;
+    width: number;
+    height: number;
 }

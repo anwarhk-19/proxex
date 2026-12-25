@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import AdSlot from '@/Components/AdSlot.vue';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
-import type { ShopCard } from '@/types';
+import type { Ad, ShopCard } from '@/types';
 
-defineProps<{ card: ShopCard; branch: string | null }>();
+defineProps<{ card: ShopCard; branch: string | null; ad: Ad | null }>();
 </script>
 
 <template>
@@ -12,5 +13,6 @@ defineProps<{ card: ShopCard; branch: string | null }>();
         <a v-if="card.phone" :href="`tel:${card.phone}`" class="mt-1 inline-flex h-11 items-center font-medium text-brand">
             {{ card.phone }}
         </a>
+        <AdSlot :ad="ad" />
     </CustomerLayout>
 </template>

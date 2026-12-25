@@ -15,7 +15,7 @@ use Inertia\Response;
 class AuditLogController
 {
     /** The first part of an action's name. */
-    private const AREAS = ['auth', 'admin', 'platform', 'privacy', 'deletion', 'shop', 'branch', 'subscription', 'plan', 'employee', 'order', 'document', 'pricing', 'printer', 'qr_code'];
+    private const AREAS = ['auth', 'admin', 'platform', 'privacy', 'deletion', 'shop', 'branch', 'subscription', 'plan', 'ad', 'employee', 'order', 'document', 'pricing', 'printer', 'qr_code'];
 
     public function __invoke(Request $request, ShopContext $context): Response
     {

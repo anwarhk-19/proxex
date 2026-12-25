@@ -17,6 +17,9 @@ defineProps<{ card: ShopCard; branch: string | null }>();
                 </div>
             </header>
             <slot />
+            <footer class="mt-2 text-center text-sm text-ink-soft">
+                <a href="/privacy" target="_blank" class="inline-flex h-11 items-center hover:text-ink">Privacy</a>
+            </footer>
         </main>
     </div>
 </template>

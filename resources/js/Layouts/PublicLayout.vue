@@ -21,5 +21,6 @@ const page = usePage<SharedProps>();
         <main class="mx-auto w-full max-w-5xl flex-1 px-5 py-12 sm:py-20">
             <slot />
         </main>
+        <footer class="mx-auto w-full max-w-5xl px-5 pb-6 text-sm text-ink-soft"><Link href="/privacy" class="inline-flex h-11 items-center hover:text-ink">Privacy</Link></footer>
     </div>
 </template>

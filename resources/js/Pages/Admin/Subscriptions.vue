@@ -2,7 +2,7 @@
 import BaseButton from '@/Components/BaseButton.vue';
 import SelectField from '@/Components/SelectField.vue';
 import TextField from '@/Components/TextField.vue';
-import { calendarDay, planPrice, plural, subscriptionStatus } from '@/format';
+import { calendarDay, money, planPrice, plural, subscriptionStatus } from '@/format';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import type { Plan, Subscription } from '@/types';
 import { Link, router, useForm } from '@inertiajs/vue3';
@@ -12,6 +12,7 @@ type AdminPlan = Plan & { priceText: string; description: string | null; isActiv
 const props = defineProps<{
     status: string | null;
     currency: string;
+    recurringRevenue: number;
     plans: AdminPlan[];
     shops: {
         data: { id: string; name: string; subscription: Subscription | null }[];
@@ -65,7 +66,7 @@ const limits = (plan: AdminPlan) =>
 </script>
 
 <template>
-    <AppLayout title="Subscriptions" text="Plans you offer, and which shop is on which plan.">
+    <AppLayout title="Subscriptions" :text="`Optional plans for shops. Paying shops are worth ${money(recurringRevenue, currency)} a month.`">
         <template #action><BaseButton @click="open(null)">Add plan</BaseButton></template>
 
         <section class="mb-10">

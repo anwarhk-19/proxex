@@ -107,6 +107,12 @@ Customers can always delete their files. Shops can never download or delete them
 
 `PlatformStats` returns only counts and totals. Days and months follow the platform's time zone.
 
+## Ads
+
+`AdPicker` chooses one ad for a page. Network code is only ever served by `AdController::frame`, whose `sandbox` policy gives it an origin of its own.
+
+Google's code runs in the page itself. The `google-ads` middleware decides whether it may, and `SecurityHeaders` loosens the content policy for that response only. **Never add `google-ads` to a route that shows anything private.** These pages are always loaded from scratch and left with a full page load, so the code cannot stay behind in the next page.
+
 ## Limits to be honest about
 
 - Deleting a file through the application does not prove that an SSD physically erased it. Each file is encrypted with its own key, so destroying the key makes leftover blocks unreadable.
