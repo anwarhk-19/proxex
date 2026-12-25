@@ -12,6 +12,7 @@ use App\Enums\Orientation;
 use App\Enums\PaperSize;
 use App\Enums\PrintOrderStatus;
 use App\Enums\Sides;
+use App\Jobs\EraseDocument;
 use App\Models\PrintFile;
 use App\Models\PrintOrder;
 use App\Models\PrintOrderItem;
@@ -100,6 +101,10 @@ class FileController
     {
         $printingStarted = $file->order?->status === PrintOrderStatus::Printing;
         $erased = $eraser->erase($file, DeletionTrigger::CustomerRequest);
+
+        if (! $erased) {
+            EraseDocument::atDeadline([$file], now()->addSeconds(5));
+        }
 
         return back()->with('notice', match (true) {
             $printingStarted => 'File deleted. Printing had already started, so ask the shop for any paper copies.',

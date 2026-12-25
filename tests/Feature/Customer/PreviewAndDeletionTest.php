@@ -11,6 +11,7 @@ use App\Models\DeletionLog;
 use App\Models\PrintFile;
 use App\Tenancy\ShopContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\PrintsDocuments;
 use Tests\TestCase;
@@ -178,7 +179,11 @@ class PreviewAndDeletionTest extends TestCase
         $vault = $this->partialMock(DocumentVault::class);
         $vault->shouldReceive('destroy')->once()->andThrow(new \RuntimeException("cannot delete /srv/{$file->storage_key}"));
 
+        Queue::fake([EraseDocument::class]);
         $this->delete($this->address($file))->assertRedirect();
+        // Tried again within seconds, without waiting for the sweep.
+        Queue::assertPushed(EraseDocument::class, 1);
+        Queue::swap(Queue::getFacadeRoot()->queue);
 
         $this->assertStringContainsString('will be retried', session('notice'));
         $this->assertSame(['failed', 'RuntimeException'], [$this->log($file)->status->value, $this->log($file)->error_code]);

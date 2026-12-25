@@ -7,6 +7,7 @@ use App\Documents\DocumentEraser;
 use App\Enums\DeletionTrigger;
 use App\Enums\PrintFileStatus;
 use App\Enums\PrintOrderStatus;
+use App\Jobs\EraseDocument;
 use App\Models\PrintFile;
 use App\Models\PrintOrder;
 use App\Models\PrintPrice;
@@ -84,7 +85,8 @@ class PrintController
     public function leave(PrintSession $printSession, DocumentEraser $eraser, CustomerSessions $sessions): RedirectResponse
     {
         $printSession->files()->where('status', '!=', PrintFileStatus::Deleted)->get()
-            ->each(fn (PrintFile $file) => $eraser->erase($file, DeletionTrigger::CustomerRequest));
+            ->reject(fn (PrintFile $file) => $eraser->erase($file, DeletionTrigger::CustomerRequest))
+            ->each(fn (PrintFile $file) => EraseDocument::atDeadline([$file], now()->addSeconds(5)));
 
         return redirect()->route('customer.left')->withCookie($sessions->close($printSession));
     }

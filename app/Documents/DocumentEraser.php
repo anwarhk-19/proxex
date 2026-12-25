@@ -10,6 +10,7 @@ use App\Models\DeletionLog;
 use App\Models\PrintFile;
 use App\Models\PrintOrder;
 use App\Ordering\OrderFiles;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -51,7 +52,7 @@ class DocumentEraser
             return $this->fail($file, class_basename($e));
         }
 
-        DB::transaction(function () use ($file, $removed): void {
+        $this->settle($file, function (PrintFile $file, DeletionLog $log) use ($removed): void {
             $file->forceFill([
                 'status' => PrintFileStatus::Deleted,
                 'purged_at' => now(),
@@ -59,15 +60,12 @@ class DocumentEraser
                 'storage_key' => null,
                 'encryption_key' => null,
             ])->save();
-
-            $log = $this->log($file);
             $log->forceFill([
                 'status' => DeletionStatus::Verified,
                 'verified_at' => now(),
                 'objects_deleted' => $log->objects_deleted + $removed,
                 'error_code' => null,
             ])->save();
-            $this->announce($file);
         });
 
         return true;
@@ -113,13 +111,16 @@ class DocumentEraser
         }, attempts: 3);
     }
 
-    private function fail(PrintFile $file, string $code): false
+    private function fail(PrintFile $file, string $code): bool
     {
-        DB::transaction(function () use ($file, $code): void {
+        $isRecorded = $this->settle($file, function (PrintFile $file, DeletionLog $log) use ($code): void {
             $file->forceFill(['status' => PrintFileStatus::DeletionFailed])->save();
-            $this->log($file)->forceFill(['status' => DeletionStatus::Failed, 'error_code' => $code])->save();
-            $this->announce($file);
+            $log->forceFill(['status' => DeletionStatus::Failed, 'error_code' => $code])->save();
         });
+
+        if (! $isRecorded) {
+            return true;
+        }
 
         Log::error('A document could not be deleted. Access is revoked and deletion will be retried.', [
             'file' => $file->public_id,
@@ -127,6 +128,28 @@ class DocumentEraser
         ]);
 
         return false;
+    }
+
+    /**
+     * Records how an attempt ended. Two attempts can run at once, for example the
+     * customer's and the deadline's. Once one is verified, the other changes nothing.
+     *
+     * @param  Closure(PrintFile, DeletionLog): void  $record
+     */
+    private function settle(PrintFile $file, Closure $record): bool
+    {
+        return DB::transaction(function () use ($file, $record): bool {
+            $file = PrintFile::query()->lockForUpdate()->findOrFail($file->id);
+
+            if ($file->status === PrintFileStatus::Deleted) {
+                return false;
+            }
+
+            $record($file, DeletionLog::query()->where('file_public_id', $file->public_id)->firstOrFail());
+            $this->announce($file);
+
+            return true;
+        }, attempts: 3);
     }
 
     /** Open pages show whether the file is really gone. */
@@ -137,10 +160,5 @@ class DocumentEraser
         if ($order !== null) {
             OrderChanged::announce($order);
         }
-    }
-
-    private function log(PrintFile $file): DeletionLog
-    {
-        return DeletionLog::query()->where('file_public_id', $file->public_id)->firstOrFail();
     }
 }

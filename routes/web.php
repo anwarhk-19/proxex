@@ -10,11 +10,15 @@ use App\Http\Controllers\Customer\LiveController;
 use App\Http\Controllers\Customer\PrintController;
 use App\Http\Controllers\Customer\ScanController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DeletionHealthController;
 use App\Http\Controllers\Shop;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('Home'))->name('home');
+
+// Without sessions, which need Redis.
+Route::get('up/deletions', DeletionHealthController::class)->withoutMiddleware('web')->middleware('throttle:30,1')->name('health.deletions');
 
 // Printed on posters: this address must never change.
 Route::get('p/{token}', ScanController::class)
@@ -64,6 +68,10 @@ Route::middleware('signed-in')->group(function () {
 
     Route::middleware('master-admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', Admin\HomeController::class)->name('home');
+        Route::get('privacy', [Admin\PrivacyController::class, 'edit'])->name('privacy.edit');
+        Route::put('privacy', [Admin\PrivacyController::class, 'update'])->name('privacy.update');
+        Route::get('deletions', [Admin\DeletionController::class, 'index'])->name('deletions.index');
+        Route::post('deletions/{file}/retry', [Admin\DeletionController::class, 'retry'])->middleware('throttle:60,1')->name('deletions.retry');
 
         Route::controller(Admin\ShopController::class)->prefix('shops')->name('shops.')->group(function () {
             Route::get('/', 'index')->name('index');

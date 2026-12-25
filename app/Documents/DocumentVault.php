@@ -114,6 +114,12 @@ class DocumentVault
         return $this->disk()->directoryExists($this->directory($storageKey));
     }
 
+    /** @return list<string> every document on the disk. Anything else in the folder is ignored. */
+    public function storageKeys(): array
+    {
+        return array_values(preg_grep('/^[A-Za-z0-9]{40}$/', $this->disk()->directories()) ?: []);
+    }
+
     private function directory(string $storageKey): string
     {
         if (preg_match('/^[A-Za-z0-9]{40}$/', $storageKey) !== 1) {

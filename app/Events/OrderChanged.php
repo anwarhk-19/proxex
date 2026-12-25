@@ -9,8 +9,9 @@ use App\Models\ShopBranch;
 use App\Support\LiveConnection;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
-use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
-use Illuminate\Foundation\Events\Dispatchable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Tells open pages that an order changed, so they fetch it again.
@@ -19,12 +20,11 @@ use Illuminate\Foundation\Events\Dispatchable;
  * else. Never add file names, addresses or amounts: every page must get those
  * through a normal request, where access is checked again.
  *
- * Sent through the queue, so an order never fails because Reverb is down.
+ * Sent through the queue after the commit. Losing one is harmless, because pages
+ * also refresh on a timer, so a broken queue must never stop an order or a deletion.
  */
-class OrderChanged implements ShouldBroadcast, ShouldDispatchAfterCommit
+class OrderChanged implements ShouldBroadcast
 {
-    use Dispatchable;
-
     /** @param list<string> $channels */
     public function __construct(
         public array $channels,
@@ -46,11 +46,20 @@ class OrderChanged implements ShouldBroadcast, ShouldDispatchAfterCommit
         $branch = $order->branch_id === null ? null : ShopBranch::query()->findOrFail($order->branch_id);
         $session = $order->print_session_id === null ? null : PrintSession::query()->find($order->print_session_id);
 
-        self::dispatch(array_values(array_filter([
+        $channels = array_values(array_filter([
             LiveConnection::shopChannel($shop),
             $branch === null ? null : LiveConnection::shopChannel($shop, $branch),
             $session === null ? null : LiveConnection::sessionChannel($session),
-        ])), $order->public_id, $order->reference, $order->status->value, $isNew);
+        ]));
+        $event = new self($channels, $order->public_id, $order->reference, $order->status->value, $isNew);
+
+        DB::afterCommit(function () use ($event): void {
+            try {
+                event($event);
+            } catch (Throwable $e) {
+                Log::warning('A live update could not be queued.', ['error' => class_basename($e)]);
+            }
+        });
     }
 
     /** @return list<PrivateChannel> */

@@ -12,6 +12,7 @@ use App\Enums\PaperSize;
 use App\Enums\PrintFileStatus;
 use App\Enums\PrintOrderStatus;
 use App\Enums\Sides;
+use App\Jobs\EraseDocument;
 use App\Models\PrintFile;
 use App\Models\PrintOrder;
 use App\Models\PrintOrderItem;
@@ -94,6 +95,8 @@ class AddDocument
 
                 throw $e;
             }
+
+            EraseDocument::atDeadline([$file], $file->expires_at);
 
             return $file;
         } finally {

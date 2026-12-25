@@ -3,8 +3,10 @@
 namespace App\Actions;
 
 use App\Enums\PrintFailure;
+use App\Enums\PrintFileStatus;
 use App\Enums\PrintJobStatus;
 use App\Enums\PrintOrderStatus;
+use App\Jobs\EraseDocument;
 use App\Models\PrintJob;
 use App\Models\PrintOrder;
 use App\Models\PrivacySetting;
@@ -54,6 +56,7 @@ class RecordPrintResult
             // Only later deadlines move. One that is already sooner stays.
             $deadline = PrivacySetting::current()->printedDeadline(now());
             $order->files()->where('expires_at', '>', $deadline)->update(['expires_at' => $deadline]);
+            EraseDocument::atDeadline($order->files()->where('status', PrintFileStatus::Stored)->get(), $deadline);
 
             $this->audit->record('order.printed', $operator, $order->shop, $order);
         }, attempts: 3);

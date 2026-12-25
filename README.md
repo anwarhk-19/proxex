@@ -2,7 +2,7 @@
 
 A QR-based printing platform for print shops. A customer scans a shop's QR code, uploads documents in the browser and orders prints. Documents are stored temporarily and deleted on a schedule that only the Master Admin controls.
 
-**Status: Phase 6 of 10.** Customers can send orders, and shops can run them from a live dashboard: accept, preview, print and cancel. Payments, reports, the Master Admin's retention settings and deletion monitoring are still to come, so do not open it to real customers. See [docs/phases.md](docs/phases.md).
+**Status: Phase 7 of 10.** Shops can run orders from a live dashboard, and documents are deleted, checked and monitored automatically. Payments, reports and the rest of the Master Admin dashboard are still to come, and so is the final security review, so do not open it to real customers. See [docs/phases.md](docs/phases.md).
 
 ## Requirements
 
@@ -71,7 +71,11 @@ Do not expose port 8080 or the `/apps` path to the internet. `APP_URL` must be t
 ### Uploads in production
 
 - **PHP limits.** `public/.user.ini` raises the upload limit for PHP-FPM. Nginx also needs `client_max_body_size 28m;` and must not serve dotfiles.
-- **Scheduler and queue.** Run `php artisan schedule:run` from cron every minute, and keep a queue worker running.
+- **Scheduler.** Run `php artisan schedule:run` from cron every minute.
+- **Queue.** Keep two workers running, so that emails never hold up a deletion: `php artisan queue:work --queue=deletions --sleep=0` and `php artisan queue:work --queue=default --sleep=0`.
+- **Outside monitoring.** Let an uptime service request `/up/deletions` every few minutes and alert you unless it answers 200. If the scheduler stops, the application cannot send its own alerts.
+- **Alerts.** Failed deletions are emailed to every Master Admin, so `MAIL_*` must work.
+- **Temporary uploads.** PHP writes each upload to a temporary file and removes it when the request ends. If PHP is killed in between, that file stays. Point `upload_tmp_dir` at a memory disk (`tmpfs`), so it never reaches the real disk and a restart clears it.
 - **Temporary uploads.** PHP and Nginx hold an upload unencrypted for the length of its request. Point `upload_tmp_dir` and `client_body_temp_path` at a `tmpfs` (memory) folder so it never reaches the disk.
 - **Malware scanning.** Set `CLAMD_SOCKET`. Once set, uploads are refused whenever the scanner cannot be reached. When empty, uploads are not scanned.
 

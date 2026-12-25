@@ -2,6 +2,8 @@ export interface SharedProps {
     appName: string;
     user: { name: string; email: string; role: 'master_admin' | 'shop_owner' | 'shop_employee' } | null;
     notice: string | null;
+    /** Master Admin only: files that should be gone and are not. */
+    deletionProblems?: number | null;
     /** Present only inside a shop. */
     shop?: { id: string; name: string };
     /** What the page should offer. The server checks every request again. */

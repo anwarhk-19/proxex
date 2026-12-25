@@ -4,7 +4,7 @@ import { useLive } from '@/live';
 import { chime } from '@/sound';
 import type { SharedProps } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { BellRing, CircleUser, House, LogOut, Printer, QrCode, Settings2, Store, Tag, Users, X } from 'lucide-vue-next';
+import { BellRing, CircleUser, House, LogOut, Printer, QrCode, Settings2, ShieldCheck, Store, Tag, Trash2, Users, X } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, ref, type Component } from 'vue';
 
 const props = withDefaults(
@@ -70,7 +70,13 @@ const links = computed(() => {
         ];
     }
     if (user?.role === 'master_admin') {
-        return [link('/admin', 'Overview', House, true), link('/admin/shops', 'Shops', Store), account];
+        return [
+            link('/admin', 'Overview', House, true),
+            link('/admin/shops', 'Shops', Store),
+            link('/admin/privacy', 'Privacy', ShieldCheck),
+            { ...link('/admin/deletions', 'Deletions', Trash2), alerts: page.props.deletionProblems },
+            account,
+        ];
     }
     return [link('/dashboard', 'Home', House, true), account];
 });
@@ -100,6 +106,12 @@ const links = computed(() => {
                         class="ml-auto rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white tabular-nums"
                     >
                         {{ page.props.newOrders }}<span class="sr-only"> new</span>
+                    </span>
+                    <span
+                        v-if="'alerts' in link && link.alerts"
+                        class="ml-auto rounded-full bg-danger px-2 py-0.5 text-xs font-semibold text-white tabular-nums"
+                    >
+                        {{ link.alerts }}<span class="sr-only"> not deleted</span>
                     </span>
                 </Link>
                 <Link

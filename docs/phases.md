@@ -8,8 +8,8 @@
 | 4 | Customer upload portal | Done |
 | 5 | Document preview and printing | Done |
 | 6 | Shop dashboard and real-time notifications | Done |
-| 7 | Privacy and automatic deletion engine | Next |
-| 8 | Master Admin dashboard | |
+| 7 | Privacy and automatic deletion engine | Done |
+| 8 | Master Admin dashboard | Next |
 | 9 | Payments and reports | |
 | 10 | Security testing and deployment | |
 
@@ -140,3 +140,23 @@ Decisions:
 - **Removing an employee stops new connections, not one that is already open.** Until their page closes, they could still receive those three values, but every request the page makes is refused.
 
 Left for Phase 9: payment status on orders and the Reports section.
+
+## Phase 7
+
+Delivered:
+
+- Retention settings for the Master Admin, checked by the server and the database, with every change in the audit log
+- Deletion at the deadline itself, through a queue of its own
+- A sweep every minute that retries failures and deletes files itself when the queue does not
+- A check every 10 minutes that compares the whole disk with the database and removes leftovers
+- An email to every Master Admin after three failed attempts, when a file is five minutes late, or when the queue stalls. It repeats every hour until solved.
+- A page with problems, a retry button and the record of every deletion
+- `/up/deletions` for an outside uptime service
+- Removal of blanked file rows and customer sessions after 24 hours
+
+Decisions:
+
+- **A new retention time applies to new deadlines only.** Customers have already been shown a time, so files that have one keep it. That is at most 60 minutes.
+- **The Master Admin can retry a deletion but not delete a file early,** and sees no file names.
+- **Deletion does not depend on Redis.** If the queue is down, the scheduler does the work up to about three minutes late. Access still ends at the deadline.
+- **Proof of deletion is kept permanently.** It holds the shop, order number, reason and times.

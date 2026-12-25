@@ -37,7 +37,16 @@ Scanning a code creates a `print_sessions` row and a cookie holding its token. T
    Staff get the same kind of address, which needs their sign-in and `PrintFilePolicy` in place of the cookie.
 5. `DocumentEraser` is the only way it is deleted: revoke access, delete, check the disk again, then erase the name and keys. Anything derived from a document must be kept in its directory so that it goes too.
 
-`proxex:erase-expired` runs every minute and queues every file that is past its deadline or whose deletion did not finish. Access does not wait for it: `PrintFile::isAccessible()` compares the deadline on every request.
+Access does not wait for any of this: `PrintFile::isAccessible()` compares the deadline on every request. The file itself goes in one of these ways:
+
+| What | When | Purpose |
+|---|---|---|
+| `EraseDocument` job | At the deadline | The normal way |
+| `proxex:erase-expired` | Every minute | Queues what was missed or failed. Deletes a file itself once it is two minutes late. |
+| `proxex:verify-deletions` | Every 10 minutes | Removes documents on the disk that no row knows |
+| `proxex:prune-metadata` | Hourly | Removes blanked rows and ended sessions after 24 hours |
+
+`DeletionMonitor` decides what counts as a problem, for the alert email, the admin page and `/up/deletions`.
 
 ## Printing an order
 
