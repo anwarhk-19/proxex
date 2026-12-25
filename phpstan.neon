@@ -1,0 +1,10 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 6
+    parseModelCastsMethod: true
+    paths:
+        - app
+        - database
+        - routes

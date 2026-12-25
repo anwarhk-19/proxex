@@ -1,0 +1,55 @@
+# Architecture
+
+One Laravel 12 application serves the customer pages, the shop dashboard and the Master Admin area through Inertia and Vue 3. MySQL holds business records, Redis holds sessions, cache and queues, and a private disk holds documents while they exist.
+
+## Shop isolation
+
+There are three layers. Each one is tested.
+
+1. **Context.** `ShopContext` holds the shop being served. It is reset between requests and between queued jobs.
+2. **Models.** `BelongsToShop` limits every read to the current shop and refuses writes to another. With no context it throws, so forgetting it causes an error and never a leak.
+3. **Database.** Links between shop-owned tables use composite `(shop_id, id)` foreign keys. MySQL rejects an order that points at another shop's file even when a query bypasses the models.
+
+`ShopContext::runPlatformWide()` lifts the limit. Use it only for Master Admin features, system jobs, and finding out which shop a token or login belongs to.
+
+Context decides *which shop*; it does not decide *who may act*. Every controller still needs an authorization check.
+
+## Where data lives
+
+| Data | Place | Lifetime |
+|---|---|---|
+| Document contents and every derivative | `documents` disk, one directory per file | Until the file's deadline |
+| File name, storage key, encryption key | `print_files`, name and key encrypted | Blanked on deletion |
+| Page count, copies, paper, colour, price | `print_order_items` | Permanent |
+| Order reference, status, totals | `print_orders` | Permanent |
+| Proof of deletion | `deletion_logs` | Permanent, no file name or path |
+
+`DOCUMENTS_PATH` should point at a volume that no backup includes. Database backups can still contain encrypted file names and wrapped keys for files that existed when the backup ran, so exclude the `print_files` table's data from backups too.
+
+## Rules the database enforces
+
+- A file cannot be stored without an `expires_at` deadline.
+- Deletion cannot start until access is revoked.
+- A file cannot be marked `deleted` while its name, storage key or encryption key remains.
+- Retention can only be 1 or 2 minutes after printing, and 15, 30 or 60 minutes when unprinted. There is exactly one policy row.
+- A shop has one primary branch, one live subscription, and one active QR code (plus one per branch).
+- A payment belongs to an order or a subscription, never both. Refunds cannot exceed the amount paid.
+
+## Fixed privacy rules
+
+Customers can always delete their files. Shops can never download or delete them. These are constants on `PrivacySetting`, not stored settings, so nothing can switch them. `EmployeePermission` has no download, delete or retention permission, and a test fails if one is added.
+
+## Identifiers
+
+- Public URLs use ULIDs. Numeric ids are hidden from output.
+- A QR token has 128 random bits and is stored readable, because it is printed on posters.
+- A customer session token has 256 random bits, and only its SHA-256 hash is stored.
+- Token columns compare case-sensitively. MySQL's default does not, which would weaken them.
+- References such as `PX-7KQ2M9XD` are labels for people. They never grant access.
+
+## Limits to be honest about
+
+- Deleting a file through the application does not prove that an SSD physically erased it. Each file is meant to be encrypted with its own key (Phase 4), so destroying the key makes leftover blocks unreadable.
+- Browsers cannot prevent screenshots, and they cannot confirm that paper came out of a printer. "Completed" means the operator said so.
+- To print, the browser must receive the document. Withholding a download button deters copying but cannot make it impossible.
+- `audit_logs` is append-only in the application. In production, also deny the application's database user `UPDATE` and `DELETE` on that table.

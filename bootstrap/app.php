@@ -1,0 +1,48 @@
+<?php
+
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecurityHeaders;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(SecurityHeaders::class);
+        $middleware->web(append: [HandleInertiaRequests::class]);
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        // Show the branded error page without any internal detail. In debug mode,
+        // server errors keep Laravel's own page so developers see the cause.
+        $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
+            $status = $response->getStatusCode();
+            $handled = in_array($status, [403, 404, 419, 429, 503], true)
+                || ($status === 500 && ! config('app.debug'));
+
+            if (! $handled || ($request->expectsJson() && ! $request->inertia())) {
+                return $response;
+            }
+
+            // Unknown URLs never reach the web middleware, so give the page its shared data here.
+            $inertia = app(HandleInertiaRequests::class);
+            Inertia::version(fn () => $inertia->version($request));
+            Inertia::share($inertia->share($request));
+
+            $page = Inertia::render('Error', ['status' => $status])->toResponse($request);
+            $page->setStatusCode($status);
+
+            if ($response->headers->has('Retry-After')) {
+                $page->headers->set('Retry-After', $response->headers->get('Retry-After'));
+            }
+
+            return $page;
+        });
+    })->create();

@@ -1,0 +1,33 @@
+@import 'tailwindcss';
+
+@source '../views';
+@source '../js';
+
+@theme {
+    --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+
+    --color-ink: #0d1b36;
+    --color-ink-soft: #4a5873;
+    --color-line: #e2e8f2;
+    --color-wash: #f5f8fd;
+    --color-brand: #1d5fe0;
+    --color-brand-deep: #1748ad;
+    --color-brand-wash: #e9f0fe;
+}
+
+@layer base {
+    body {
+        @apply bg-white font-sans text-ink antialiased;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-brand;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        * {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
